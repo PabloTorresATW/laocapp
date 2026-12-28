@@ -1,12 +1,14 @@
-# LA OCAPP 0.7.6 — ART DÉCO · SUPABASE · IMPORTACIÓN ROBUSTA DE CATÁLOGOS
+# LA OCAPP 0.7.7 — ART DÉCO · SUPABASE · CATÁLOGOS JSON
 
 Aplicación web móvil de HTML, CSS y JavaScript. No necesita Python, Node, npm ni compilación.
 
-## Novedades 0.7.6
+## Novedades 0.7.7
 
-- Se incorpora un botón para importar la biblioteca de Santi y Maky directamente desde el repositorio, sin usar el selector de archivos del celular.
-- El importador local usa `File.text()` con alternativa `FileReader`, admite archivos JSON servidos como `application/octet-stream` y ofrece errores específicos.
-- El catálogo de Santi y Maky se precarga en el Service Worker para que esté disponible también tras la primera carga.
+- Se eliminó el acceso específico a la biblioteca de Santi y Maky. La importación se realiza desde el selector JSON genérico.
+- El importador admite `File.text()` y `FileReader`, con errores específicos y detección de duplicados.
+- El catálogo de Santi y Maky se entrega por separado como JSON; no se incorpora a la aplicación ni al Service Worker.
+- Se renovó el Service Worker: precarga el núcleo, intenta cachear los iconos sin bloquear la instalación y reclama el control de las páginas del proyecto.
+- El diagnóstico distingue entre registro pendiente, activo y página controlada.
 
 ## Novedades 0.7.4
 
@@ -80,8 +82,12 @@ En la versión 0.7.2, tocar el logotipo de LA OCAPP en la cabecera móvil abre d
 - El manifiesto declara explícitamente `prefer_related_applications: false`, añade un icono maskable de 512 px y accesos directos a Nueva partida y Ludoteca.
 - El botón personalizado de instalación solo puede abrir el diálogo nativo cuando Chrome emite `beforeinstallprompt` (o soporta la Web Install API); una web no puede forzar la instalación ni convertir un acceso directo en WebAPK.
 
-## Incorporar la biblioteca de Santi y Maky
+## Importar un catálogo JSON
 
-En **Datos y ajustes → Importar datos**, tocá **INCORPORAR BIBLIOTECA SANTI Y MAKY**. La aplicación recupera el catálogo que acompaña al proyecto y lo añade sin reemplazar jugadores, equipos ni partidas. Si preferís, también podés seleccionar un JSON local. La importación es idempotente: al repetirla, detecta los juegos ya incorporados y no los duplica.
+En **Datos y ajustes → Importar datos**, seleccioná un catálogo JSON de La Ocapp. Los catálogos se agregan sin reemplazar jugadores, equipos ni partidas existentes. Para la biblioteca de Santi y Maky, usá el archivo JSON independiente que se entrega junto a esta versión.
 
 Al actualizar GitHub, es imprescindible subir también la carpeta `importaciones/` y la carpeta `assets/` a la raíz del repositorio.
+
+## Imágenes de los catálogos
+
+Los catálogos pueden incluir `imageUrl` con una URL de imagen externa. La Ocapp muestra esa imagen directamente y conserva campos como `bggImagePageUrl` e `imageCaption` para rastrear la procedencia. Las imágenes externas pueden cambiar de dirección o dejar de estar disponibles.

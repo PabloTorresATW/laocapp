@@ -783,10 +783,10 @@ function renderStats() {
 function renderSettings() {
   return `${pageHeading('CONFIGURACIÓN','Datos y ajustes','El archivo local, su conservación y las operaciones de traslado.')}
     <div class="settings-grid">${renderCloudSettings()}<section class="setting-card"><h3>INSTALAR LA OCAPP</h3><p>Agregá La Ocapp a la pantalla de inicio para abrirla como una aplicación independiente.</p><button class="btn primary" data-action="install-app">INSTALAR LA OCAPP</button><div class="pwa-diagnostics" id="pwa-diagnostics" aria-live="polite"><p>Comprobando los requisitos de instalación…</p></div><button class="btn" data-action="check-pwa">COMPROBAR REQUISITOS</button><p class="form-hint">Chrome solo ofrece instalación completa cuando reconoce el manifiesto, el sitio seguro y el service worker. Si no habilita la instalación, puede ofrecer únicamente un acceso directo.</p></section><section class="setting-card"><h3>EXPORTAR DATOS</h3><p>Descargá una copia en formato JSON con juegos, jugadores y partidas. Es útil como respaldo o para mover los datos a otro dispositivo.</p><button class="btn" data-action="export-data">↓ DESCARGAR RESPALDO</button></section>
-    <section class="setting-card"><h3>IMPORTAR DATOS</h3><p>Podés incorporar directamente la biblioteca de Santi y Maky, o seleccionar otro catálogo o respaldo JSON. Los catálogos se agregan sin reemplazar jugadores, equipos ni partidas existentes.</p><button class="btn primary" data-action="import-santi-maky-catalog">✦ INCORPORAR BIBLIOTECA SANTI Y MAKY</button><button class="btn" data-action="import-data">↑ SELECCIONAR OTRO ARCHIVO JSON</button><input id="import-file" type="file" accept="application/json,.json,application/octet-stream" class="hidden"></section>
+    <section class="setting-card"><h3>IMPORTAR DATOS</h3><p>Seleccioná un catálogo de juegos o un respaldo JSON. Los catálogos se agregan sin reemplazar jugadores, equipos ni partidas existentes.</p><button class="btn primary" data-action="import-data">↑ SELECCIONAR ARCHIVO JSON</button><input id="import-file" type="file" accept="application/json,.json,application/octet-stream" class="hidden"></section>
     <section class="setting-card"><h3>CARGAR DATOS DE EJEMPLO</h3><p>Probá la aplicación con algunos juegos ficticios. Solo se habilita cuando la ludoteca está vacía.</p><button class="btn" data-action="demo-data" ${data.games.length||data.players.length||data.sessions.length?'disabled':''}>CARGAR EJEMPLO</button></section>
     <section class="setting-card"><h3>BORRAR DATOS LOCALES</h3><p>Eliminá todos los juegos, jugadores y partidas de este navegador. Antes, descargá un respaldo si querés conservarlos.</p><button class="btn danger" data-action="reset-data">BORRAR TODOS LOS DATOS</button></section></div>
-    <div class="panel" style="margin-top:16px"><div class="panel-title"><h3>SOBRE ESTA VERSIÓN</h3><span>0.7.6 · ART DÉCO</span></div><p class="muted" style="font-size:11px;line-height:1.6;margin:0">La Ocapp conserva una copia local y, cuando hay una ludoteca conectada, sincroniza un archivo compartido con Supabase. GitHub Pages publica la interfaz; Supabase gestiona las cuentas, las invitaciones y los datos del grupo. Los juegos se incorporan manualmente y se sincronizan entre los dispositivos de los integrantes del grupo.</p></div>`;
+    <div class="panel" style="margin-top:16px"><div class="panel-title"><h3>SOBRE ESTA VERSIÓN</h3><span>0.7.7 · ART DÉCO</span></div><p class="muted" style="font-size:11px;line-height:1.6;margin:0">La Ocapp conserva una copia local y, cuando hay una ludoteca conectada, sincroniza un archivo compartido con Supabase. GitHub Pages publica la interfaz; Supabase gestiona las cuentas, las invitaciones y los datos del grupo. Los juegos se incorporan manualmente y se sincronizan entre los dispositivos de los integrantes del grupo.</p></div>`;
 }
 
 function enhanceSelects(scope=document) {
@@ -1092,7 +1092,6 @@ document.addEventListener('click', e=>{
     case 'choose-recommendation': {const g=gameById(id);if(g){closeModal();openModal('Juego elegido','La recomendación ha sido incorporada al orden del día.',`<div class="recommend-result">${smallCoverMarkup(g)}<div><h3>${esc(g.name)}</h3><p>${modeLabel(g.mode)} · ${g.minPlayers}–${g.maxPlayers} jugadores</p></div></div><div class="modal-actions"><button class="btn primary" data-action="start-recommended" data-id="${g.id}">Registrar partida</button></div>`);}break;}
     case 'export-data': exportData(); break;
     case 'import-data': document.getElementById('import-file')?.click(); break;
-    case 'import-santi-maky-catalog': importBundledSantiMakyCatalog(); break;
     case 'reset-data': if(confirm('Esto eliminará todos los datos de La Ocapp guardados en este navegador. ¿Continuar?')){data=emptyData();saveData();render();toast('Se borraron los datos locales.');}break;
     case 'demo-data': loadDemoData(); break;
     case 'cloud-sign-in': case 'cloud-sign-up': case 'cloud-sign-out': case 'cloud-create-group': case 'cloud-join-group': case 'cloud-sync-now': case 'cloud-reload': case 'cloud-download-conflict': case 'cloud-copy-invite': handleCloudAction(action); break;
@@ -1211,17 +1210,31 @@ async function readJsonFile(file) {
 }
 
 async function importJsonPayload(raw, sourceLabel='archivo') {
-  // A catalog import is additive: preserve current players, teams, history and settings.
+  // A catalogue import is additive: preserve current players, teams, history and settings.
+  // If a matching game already exists, enrich an empty cover from the catalogue without
+  // replacing user-edited fields, ownership, statistics or a manually selected image.
   if (raw?.format === 'la-ocapp-game-catalog' && Array.isArray(raw.games)) {
     const seenNames = new Set(data.games.map(g => catalogNameKey(g.name)));
     const seenBggIds = new Set(data.games.map(g => String(g.bggId || '')).filter(Boolean));
     const additions = [];
     let duplicates = 0;
+    let enriched = 0;
     for (const source of raw.games) {
       if (!source || typeof source.name !== 'string' || !source.name.trim()) continue;
       const nameKey = catalogNameKey(source.name);
       const bggId = source.bggId ? String(source.bggId) : '';
-      if (seenNames.has(nameKey) || (bggId && seenBggIds.has(bggId))) { duplicates++; continue; }
+      const existing = (bggId && data.games.find(g => String(g.bggId || '') === bggId))
+        || data.games.find(g => catalogNameKey(g.name) === nameKey);
+      if (existing || seenNames.has(nameKey) || (bggId && seenBggIds.has(bggId))) {
+        duplicates++;
+        if (existing && !String(existing.imageUrl || '').trim() && String(source.imageUrl || '').trim()) {
+          existing.imageUrl = String(source.imageUrl);
+          ['bggImageId','bggImagePageUrl','imageSource','imageCaption','imageAttribution','imageNote']
+            .forEach(key => { if (source[key] != null) existing[key] = source[key]; });
+          enriched++;
+        }
+        continue;
+      }
       seenNames.add(nameKey);
       if (bggId) seenBggIds.add(bggId);
       const minPlayers = Math.max(1, Number(source.minPlayers) || 1);
@@ -1242,17 +1255,20 @@ async function importJsonPayload(raw, sourceLabel='archivo') {
         createdAt: source.createdAt || new Date().toISOString()
       });
     }
-    if (!additions.length) {
-      toast(duplicates ? `La biblioteca ya está incorporada: ${duplicates} juegos coinciden con los existentes.` : 'El catálogo no contiene juegos importables.');
-      return { added: 0, duplicates };
+    if (!additions.length && !enriched) {
+      toast(duplicates ? `La biblioteca ya contiene estos juegos: ${duplicates} coincidencias; no había portadas nuevas para incorporar.` : 'El catálogo no contiene juegos importables.');
+      return { added: 0, duplicates, enriched: 0 };
     }
-    const detail = duplicates ? ` Se omitieron ${duplicates} duplicado(s).` : '';
-    if (!confirm(`Se agregarán ${additions.length} juegos a la ludoteca de ${raw.owner || 'la colección'}. No se reemplazarán jugadores, equipos ni partidas.${detail} ¿Continuar?`)) return { added: 0, cancelled: true };
+    const detail = [
+      duplicates ? `${duplicates} coincidencias existentes` : '',
+      enriched ? `${enriched} portadas añadidas a fichas existentes` : ''
+    ].filter(Boolean).join('; ');
+    if (!confirm(`Se agregarán ${additions.length} juegos y se completarán ${enriched} portadas de juegos existentes para ${raw.owner || 'la colección'}. No se reemplazarán propietarios, jugadores, equipos, partidas ni estadísticas.${detail ? ` (${detail})` : ''} ¿Continuar?`)) return { added: 0, duplicates, enriched: 0, cancelled: true };
     data.games.push(...additions);
     saveData();
     render();
-    toast(`${additions.length} juegos incorporados.${detail}`);
-    return { added: additions.length, duplicates };
+    toast(`${additions.length} juegos incorporados; ${enriched} portadas completadas.${duplicates ? ` ${duplicates} coincidencias revisadas.` : ''}`);
+    return { added: additions.length, duplicates, enriched };
   }
   // A full backup remains a replacement operation, clearly labelled and confirmed.
   if (!raw || !Array.isArray(raw.games) || !Array.isArray(raw.players) || !Array.isArray(raw.sessions)) {
@@ -1276,19 +1292,6 @@ async function importData(file) {
   } finally {
     const input = document.getElementById('import-file');
     if (input) input.value = '';
-  }
-}
-
-async function importBundledSantiMakyCatalog() {
-  try {
-    const url = new URL('./importaciones/biblioteca-santi-y-maky/Biblioteca-Santi-y-Maky-La-Ocapp.json', document.baseURI);
-    const response = await fetch(url.href, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`No se encontró el catálogo incorporado (HTTP ${response.status}). Actualizá el repositorio con la carpeta importaciones/ incluida.`);
-    const raw = await response.json();
-    await importJsonPayload(raw, 'biblioteca de Santi y Maky');
-  } catch (error) {
-    console.error('Bundled catalog import error:', error);
-    toast(error?.message || 'No se pudo cargar la biblioteca incorporada.');
   }
 }
 
@@ -1355,10 +1358,12 @@ async function checkPwaReadiness(showToast=false) {
   }
   let registration = null;
   try {
-    registration = await navigator.serviceWorker?.getRegistration();
-    const active = Boolean(registration?.active);
-    add('Service worker activo', active, active ? registration.active.state : 'No registrado');
-    add('Página controlada por service worker', Boolean(navigator.serviceWorker?.controller), navigator.serviceWorker?.controller ? 'Sí' : 'Recargá la página después de publicar para que tome control');
+    const appScope = new URL('./', document.baseURI).pathname;
+    registration = await navigator.serviceWorker?.getRegistration(appScope);
+    const active = Boolean(registration?.active && registration.active.state === 'activated');
+    const pendingState = registration?.installing?.state || registration?.waiting?.state || '';
+    add('Service worker activo', active, active ? registration.active.state : (registration ? `Registro presente; estado ${pendingState || 'esperando activación'}` : 'No registrado'));
+    add('Página controlada por service worker', Boolean(navigator.serviceWorker?.controller), navigator.serviceWorker?.controller ? 'Sí' : 'Recargá la página después de que el service worker se active');
   } catch (error) {
     add('Service worker activo', false, error.message);
   }

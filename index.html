@@ -66,14 +66,30 @@
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      window.addEventListener('load', () => {
-        const workerUrl = new URL('./sw.js', document.baseURI);
-        const workerScope = new URL('./', document.baseURI).pathname;
-        navigator.serviceWorker.register(workerUrl.href, { scope: workerScope, updateViaCache: 'none' })
-          .then(() => navigator.serviceWorker.ready)
-          .then(() => { if (typeof checkPwaReadiness === 'function') checkPwaReadiness(false); })
-          .catch(error => { console.error('Service worker:', error); if (typeof checkPwaReadiness === 'function') checkPwaReadiness(false); });
+      const refreshPwaChecks = () => {
+        if (typeof checkPwaReadiness === 'function') checkPwaReadiness(false);
+      };
+      window.addEventListener('load', async () => {
+        try {
+          const workerUrl = new URL('./sw.js', document.baseURI);
+          const workerScope = new URL('./', document.baseURI).pathname;
+          const registration = await navigator.serviceWorker.register(workerUrl.href, {
+            scope: workerScope,
+            updateViaCache: 'none'
+          });
+          // Ask the browser to check the deployed script after each publication.
+          registration.update().catch(error => console.warn('No se pudo comprobar una actualización del service worker:', error));
+          refreshPwaChecks();
+          const worker = registration.installing || registration.waiting || registration.active;
+          if (worker) worker.addEventListener('statechange', refreshPwaChecks);
+          // A short follow-up check allows activation to complete without waiting forever.
+          window.setTimeout(refreshPwaChecks, 1800);
+        } catch (error) {
+          console.error('No se pudo registrar el service worker de La Ocapp:', error);
+          refreshPwaChecks();
+        }
       });
+      navigator.serviceWorker.addEventListener('controllerchange', refreshPwaChecks);
     }
   </script>
 </body>
