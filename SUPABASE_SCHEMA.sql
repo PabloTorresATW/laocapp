@@ -1,4 +1,4 @@
--- LA OCAPP 0.6 — Supabase
+-- LA OCAPP 0.7 — Supabase (sin integración BGG)
 -- Ejecutar una sola vez en Supabase > SQL Editor > New query.
 -- Modelo deliberadamente sencillo: cada grupo conserva un documento JSONB revisionado.
 -- La app ya calcula estadísticas y palmarés en JavaScript; esto evita una migración frágil
@@ -29,13 +29,6 @@ create table if not exists public.group_state (
   revision bigint not null default 1,
   updated_by uuid references auth.users(id) on delete set null,
   updated_at timestamptz not null default now()
-);
-
--- Cache privado de importaciones de BGG. Solo lo utiliza la Edge Function con service role.
-create table if not exists public.bgg_import_cache (
-  bgg_id bigint primary key check (bgg_id > 0),
-  payload jsonb not null,
-  fetched_at timestamptz not null default now()
 );
 
 create or replace function public.is_group_member(p_group_id uuid)
@@ -139,7 +132,6 @@ $$;
 alter table public.groups enable row level security;
 alter table public.group_members enable row level security;
 alter table public.group_state enable row level security;
-alter table public.bgg_import_cache enable row level security;
 
 -- Lectura limitada a integrantes del grupo.
 drop policy if exists "group members can read their groups" on public.groups;
@@ -156,8 +148,7 @@ create policy "members can read shared state" on public.group_state
 
 -- No hay políticas directas de INSERT/UPDATE/DELETE: las mutaciones se realizan por RPC,
 -- que valida pertenencia y controla la revisión para evitar sobrescrituras silenciosas.
-revoke all on public.groups, public.group_members, public.group_state, public.bgg_import_cache from anon;
-revoke all on public.bgg_import_cache from authenticated;
+revoke all on public.groups, public.group_members, public.group_state from anon;
 grant select on public.groups, public.group_members, public.group_state to authenticated;
 revoke all on function public.is_group_member(uuid) from public, anon;
 revoke all on function public.is_group_admin(uuid) from public, anon;
@@ -182,4 +173,3 @@ begin
 end $$;
 
 comment on table public.group_state is 'Documento JSONB de La Ocapp por grupo, con revisión optimista y RLS.';
-comment on table public.bgg_import_cache is 'Caché privada de BoardGameGeek, solo Edge Function/service_role.';
