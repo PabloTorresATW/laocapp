@@ -52,3 +52,8 @@ La aplicación mantiene una copia local en cada navegador. Cuando no hay conexi�
 ## Respaldo
 
 Antes de crear la ludoteca compartida, descargá un JSON desde **Datos y ajustes → Exportar datos**. El primer creador sube la información local que tenga en ese dispositivo. Los amigos que se unen cargan la copia compartida.
+
+
+## Acceso móvil a Datos y ajustes
+
+En la versión 0.7.2, tocar el logotipo de LA OCAPP en la cabecera móvil abre directamente **Datos y ajustes**. El mismo acceso está disponible desde el logotipo de la barra lateral en escritorio. Se actualizó la caché del service worker para que GitHub Pages distribuya la modificación.

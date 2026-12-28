@@ -1,4 +1,4 @@
-const CACHE = 'la-ocapp-v15-supabase-connected-071';
+const CACHE = 'la-ocapp-v16-logo-settings-072';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './assets/ocapp-icon.svg', './assets/ocapp-192.png', './assets/ocapp-512.png'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
