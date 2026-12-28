@@ -1,102 +1,112 @@
-# LA OCAPP — MVP 0.5 · ART DÉCO
+# LA OCAPP 0.6.2 — ART DÉCO · SUPABASE · BGG · PWA
 
-Aplicación web móvil para administrar la ludoteca del grupo, registrar partidas, consultar estadísticas, llevar palmarés de equipos y conceder títulos humorísticos. Está desarrollada en HTML, CSS y JavaScript puro: **no requiere Python, Node.js, npm ni compilación**.
+Aplicación web móvil de HTML, CSS y JavaScript. No necesita Python, Node, npm ni compilación para la versión estática.
 
-## Novedades de la versión 0.5
+## Novedades 0.6.2
 
-- Se refuerza la jerarquía tipográfica: Bodoni Moda Semibold (600) en títulos y encabezados, siempre en mayúsculas; Segoe UI se conserva para el texto de lectura y los controles.
-- Se conserva la dirección Art Déco, con negro, carbón, verde profundo, oro y marrón: `#0A0A0A`, `#1E1F28`, `#244030`, `#BF9546` y `#734820`.
-- El botón de nueva partida permanece destacado en el encabezado móvil. Se elimina definitivamente el botón `+` de la navegación inferior.
-- Se pueden crear y editar equipos con nombre, emoji e integrantes desde la sección **Jugadores**.
-- Las victorias por equipo se registran una sola vez en el palmarés del equipo. No incrementan victorias, derrotas, rachas ni porcentaje de victoria individuales de sus integrantes.
-- Los juegos configurados para partidas por equipos muestran un contador específico de victorias por equipo tanto en las tarjetas de la ludoteca como en la ficha del juego.
-- El historial permite editar las actas guardadas. Al corregir fecha, juego, participantes, ganador, equipo, duración o comentario, las estadísticas y los títulos se recalculan.
-- El banco rotativo se amplía a **105 citas** con **83 atribuciones** entre figuras públicas, autores y personajes de ficción. Se alternan en las secciones y en los modales; cada registro incorpora una fuente o referencia consultable.
-- Se conserva la migración de victorias por equipo antiguas: los registros previos sin identificador de equipo se convierten en equipos históricos, utilizando el nombre y la instantánea de integrantes disponible.
-- La migración se persiste en el primer arranque que detecta actas antiguas, para que los identificadores de los equipos históricos permanezcan estables entre aperturas.
-- Caché PWA renovada para que el navegador solicite los archivos de la nueva versión.
+- Preparada la sincronización entre teléfonos con Supabase Auth, invitaciones de grupo, una copia JSONB compartida por grupo y control de revisiones para evitar sobrescrituras silenciosas.
+- Pantalla de configuración en **Datos y ajustes** para ingresar Project URL y Publishable key.
+- Cada amigo crea su cuenta con email y contraseña y se une mediante un código de invitación.
+- El primer creador puede subir la ludoteca que ya tenga guardada en el navegador; quienes se unen cargan la versión compartida.
+- Importación por enlace de BoardGameGeek. El usuario pega una URL `/boardgame/ID/slug`; una Supabase Edge Function consulta XML API2 en el servidor y conserva una caché de 30 días.
+- PWA con iconos PNG de 192 y 512 px, manifest actualizado, service worker con actualización de HTML y exclusión de APIs/CDN externos de la caché, botón de instalación y guía manual para Safari/iOS y Chrome/Android.
+- Treinta lemas ceremoniales rotativos; cada lema se compone de dos o tres líneas y usa una escala tipográfica adaptada a pantallas pequeñas.
+- Biblioteca de 151 frases atribuidas, con referencias para anime, artistas pop mujeres, The Sims y cine argentino; algunas traducciones/adaptaciones están señaladas como tales.
 
-## Funcionalidades incluidas
+## Arquitectura
 
-- Catálogo de juegos: alta, edición, búsqueda, filtros, etiquetas, propietario, número de jugadores, modalidad, equipos, edad, duración estimada, imagen por URL y notas.
-- Jugadores: alta, edición, perfiles, estadísticas, títulos y equipos.
-- Equipos: nombre, emoji, integrantes y contador de victorias colectivas.
-- Partidas: fecha, juego, participantes, cronómetro opcional, resultado individual/grupal/por equipos y comentario libre.
-- Historial vertical: consulta, detalle, edición y eliminación de partidas.
-- Sorteo aleatorio.
-- Recomendaciones por cantidad de jugadores, modalidad, duración y frecuencia de uso.
-- Estadísticas generales y rankings.
-- Sistema de distinciones permanentes y títulos disputables, con historial de cambios de titularidad.
-- Importación/exportación de respaldo JSON.
-- PWA instalable y caché básica para abrir la interfaz sin conexión.
+- **GitHub Pages:** publica HTML/CSS/JS y el manifiesto PWA.
+- **Supabase Auth:** gestiona la identidad de cada amigo.
+- **Supabase Postgres:** conserva grupos, miembros y un documento compartido JSONB por grupo.
+- **Supabase Edge Functions:** importa los metadatos de BGG sin realizar scraping directo desde cada navegador.
+- **BoardGameGeek XML API2:** fuente de metadatos de juegos, previa autorización/token de aplicación.
 
-## Atribuciones incluidas en el banco de citas
+### ¿Por qué un documento JSONB compartido?
 
-El campo de atribución de la aplicación incluye personajes ficticios, personas reales y autores. La siguiente relación reproduce todos los nombres que aparecen como atribución en la interfaz (orden alfabético):
+La app actual mantiene su lógica de juegos, jugadores, equipos, partidas, apodos y rankings en un único objeto JavaScript. Para una ludoteca recreativa de un grupo pequeño, sincronizar ese documento completo reduce considerablemente la complejidad y evita una migración de datos propensa a errores. Cada guardado usa una revisión esperada; si otro dispositivo guardó antes, la app no sobrescribe sus datos en silencio y permite descargar la copia local en conflicto. Si el proyecto crece, los registros pueden normalizarse en tablas relacionales.
 
-Ahsoka Tano, Albus Dumbledore, Alexandre Dumas, Alfred Pennyworth, Andrew Carnegie, Anton Ego, Aristóteles, Billie Jean King, Bing Bong, Booker T. Washington, Boss Nass, Buzz Lightyear, Capitán América, Capitán Holt, Chef Gusteau, Dani Rojas, Dory, Dwight Schrute, Effie Trinket, El Cuarto Doctor, El Decimotercer Doctor, El Décimo Doctor, El Undécimo Doctor, Ellie, Esopo, G-Man, Gandalf, Geralt de Rivia, GLaDOS, Groot, Han Solo, Helen Keller, Henry Ford, Iago, Jar Jar Binks, Jefe Maestro, John Donne, John Wooden, Ken Blanchard, Kuiil, La Armera, Lao-Tsé, LeBron James, Leia Organa, Lewis Carroll, Louisa May Alcott, Luke Skywalker, Mace Windu, Maestro Oogway, Marco Aurelio, Margaret Mead, Michael Jordan, Mike Wazowski, Mufasa, Mérida, Nani Pelekai, Obi-Wan Kenobi, Once / Eleven, Oscar Wilde, Padmé Amidala, Patches O’Houlihan, Phil Jackson, Qui-Gon Jinn, Rafiki, Ralph Waldo Emerson, Robert G. Ingersoll, Rocky Balboa, Ron Swanson, Ruby Sunday, Samwise Gamgee, Serena Williams, Sora, Spider-Man, Steve Jobs, Stitch, Susan Foreman, Ted Lasso, Tyrion Lannister, Tío Iroh, Vince Lombardi, Walt Disney, William Shakespeare, Yoda.
+## Configurar Supabase
 
-Las citas se muestran en español; algunas son traducciones propias o adaptaciones breves. El enlace **FUENTE** de cada placa permite consultar la referencia asociada. Las atribuciones corresponden a los personajes o figuras que pronuncian o a quienes se atribuyen las frases, no necesariamente a los guionistas o autores materiales de cada obra.
+Para una explicación paso a paso, seguí también [`GUIA_SUPABASE.md`](GUIA_SUPABASE.md).
 
-## Sistema de apodos
+1. Creá un proyecto en [Supabase](https://supabase.com/dashboard).
+2. En **SQL Editor → New query**, pegá el contenido completo de `SUPABASE_SCHEMA.sql` y ejecutalo.
+3. En **Authentication → Providers**, habilitá Email. Para el primer test podés dejar confirmación por email habilitada; si lo hacés, cada amigo deberá confirmar el mensaje antes de iniciar sesión.
+4. En **Authentication → URL Configuration**, configurá **Site URL** con la URL real de GitHub Pages (por ejemplo `https://TU-USUARIO.github.io/la-ocapp/`) y agregá esa misma URL a **Redirect URLs**. Así los enlaces de confirmación volverán a La Ocapp y no a una dirección de ejemplo.
+5. En el diálogo **Connect** copiá el **Project URL**; en **Project Settings → API Keys**, copiá la **Publishable key** (`sb_publishable_…`).
+6. Publicá la app en GitHub Pages. Abrí **Datos y ajustes → La ludoteca compartida**, pegá URL y Publishable key y guardá.
+7. Creá una cuenta con tu correo y contraseña. Iniciá sesión.
+8. Elegí **Crear ludoteca y subir mis datos**. Se generará un código de invitación de 10 caracteres; compartilo con los amigos.
+9. Cada amigo abre la misma URL, configura Project URL + Publishable key (solo una vez por dispositivo), crea una cuenta e ingresa el código para unirse.
 
-La sección **Apodos** presenta los títulos disponibles, su requisito, titular actual y aspirantes. Hay dos clases:
+**Seguridad:** la Publishable key está diseñada para estar en el navegador y no es un secreto. No pegues una `sb_secret_…`, `service_role` ni ninguna clave privilegiada en GitHub o en La Ocapp. El acceso queda limitado por RLS y Supabase Auth.
 
-- **Distinciones de trayectoria:** se incorporan al expediente personal cuando se alcanza el requisito y no se pierden si luego cambia la estadística.
-- **Títulos disputables:** pertenecen a quien lidera la estadística correspondiente. Para obtener uno que ya tiene otra persona hay que superar su marca; un empate no lo transfiere.
+## Importar desde BoardGameGeek mediante enlace
 
-La titularidad se recalcula cuando se guarda una partida o se guarda otro cambio. El libro de traspasos registra las sucesiones.
+La app no descarga ni raspa HTML de la página de BGG directamente. En su lugar extrae el ID de una URL del tipo `https://boardgamegeek.com/boardgame/13/catan` y llama a una Edge Function que consulta el XML API2 desde el servidor. Es un enfoque más estable y coherente con las recomendaciones oficiales de BGG de realizar las consultas desde servidores, reducir peticiones y usar caché.
 
-## Victorias por equipos
+### Activar la importación BGG (sin instalar herramientas)
 
-Los equipos se crean y administran desde **Jugadores → Los equipos de la casa**. Cada formación tiene nombre, emoji y una lista de integrantes. Para asignar una victoria a un equipo, el juego debe admitir equipos y sus integrantes registrados deben estar presentes en la partida.
+1. Registrá la aplicación no comercial de La Ocapp en [BoardGameGeek Applications](https://boardgamegeek.com/applications). BGG indica que la aprobación puede tardar una semana o más; una vez aprobada, generá un Application Token desde la sección **Tokens** de esa aplicación. La API requiere registro/autorización para casi todos los usos.
+2. En tu proyecto Supabase abrí **Edge Functions** en el menú lateral.
+3. Pulsá **Deploy a new function → Via Editor**. Creá una función llamada exactamente `bgg-import`. Supabase permite editar y desplegar Edge Functions desde el navegador, sin configurar un entorno local.
+4. Abrí el archivo `supabase/functions/bgg-import/index.ts` de este paquete, copiá todo su contenido y reemplazá el código de ejemplo del editor.
+5. Antes o después de desplegar, abrí **Edge Function Secrets** (o **Edge Functions → Secrets**) y agregá: nombre `BGG_API_TOKEN`; valor: el Application Token emitido por BoardGameGeek. Guardá el secreto. No lo pegues en GitHub ni en La Ocapp.
+6. Desplegá la función con **Deploy function**. Mantené la verificación JWT activada: La Ocapp invoca la función después de que un miembro haya iniciado sesión.
+7. En La Ocapp, iniciá sesión. Al añadir/editar un juego pegá el enlace de BGG y pulsá **IMPORTAR**. Revisá los datos recuperados antes de guardar.
 
-Una victoria de equipo incrementa en una unidad el contador del equipo ganador y el contador de victorias por equipo del juego. No se contabiliza como victoria o derrota individual para ninguno de sus integrantes; tampoco modifica sus rachas ni sus porcentajes personales. Los datos históricos migrados conservan su etiqueta de equipo y su contador colectivo.
+**Alternativa técnica:** si preferís mantener el despliegue bajo control de versiones, podés utilizar la [Supabase CLI](https://supabase.com/docs/guides/cli), vincular el proyecto y desplegar con `supabase functions deploy bgg-import`. No es necesaria para el procedimiento por Dashboard.
 
-## Citas
+La función toma automáticamente `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEYS` y `SUPABASE_SECRET_KEYS` del entorno de Edge Functions. También conserva compatibilidad con las variables heredadas `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`. No cargues manualmente una clave secreta de Supabase: permanece en el entorno del servidor y nunca en el frontend.
 
-Las citas rotan en las cabeceras de las secciones y en los modales. La frase de **Nueva partida** cambia cada vez que abrís ese modal. El enlace `FUENTE` permite consultar la referencia asociada. Algunas citas se presentan traducidas o adaptadas al español para mantener un solo idioma en la interfaz.
+La importación recupera título, año, jugadores, edad, duración aproximada, imagen, descripción, categorías, mecánicas, diseñadores, editoriales y, cuando BGG lo proporciona, valoración media, valoración bayesiana, complejidad y cantidad de valoraciones. BGG no determina de forma fiable la modalidad cooperativa/competitiva ni la compatibilidad con equipos: esos campos se completan en La Ocapp. La política de BGG exige atribuir la fuente y usar su distintivo oficial “Powered by BGG” en aplicaciones de cara al público; la interfaz ya incorpora un enlace de atribución y, si el uso queda aprobado como aplicación pública, conviene reemplazarlo por el logo oficial descargable desde la página de tu aplicación.
 
-Bodoni Moda se carga desde Google Fonts cuando hay conexión. Si no puede descargarse, el navegador utiliza Bodoni/Georgia como alternativa. El cuerpo de texto utiliza Segoe UI o una fuente de sistema equivalente.
+Si BGG devuelve un límite temporal (429/500/503), esperá un momento y volvé a intentar. Las importaciones correctas quedan cacheadas durante 30 días.
 
-## Publicar gratis con GitHub Pages
+## PWA / instalar en Android
 
-1. Creá un repositorio en GitHub llamado `la-ocapp`.
-2. Para utilizar GitHub Free con Pages, dejalo público. El código del frontend será visible; no guardes contraseñas, claves privadas ni datos sensibles en el repositorio.
-3. En el repositorio, elegí **Add file → Upload files**.
-4. Subí el contenido de esta carpeta directamente a la raíz del repositorio. `index.html` debe quedar en la raíz.
-5. Confirmá el commit en la rama `main`.
-6. Abrí **Settings → Pages**.
-7. En **Build and deployment**, elegí **Deploy from a branch**.
-8. Seleccioná la rama `main` y la carpeta `/(root)`, y guardá.
-9. GitHub mostrará la dirección pública cuando termine el despliegue.
+- Publicá la aplicación en HTTPS mediante GitHub Pages.
+- En navegadores compatibles, el botón **INSTALAR** de la cabecera llama primero a la Web Install API (`navigator.install()`) y utiliza `beforeinstallprompt` como alternativa compatible.
+- Si ninguna de esas APIs está disponible, en Android el botón muestra la ruta manual desde Chrome: menú `⋮` → **Instalar aplicación** o **Añadir a pantalla de inicio**.
+- En iPhone/Safari: menú **Compartir → Agregar a pantalla de inicio**.
+- La Web Install API y `beforeinstallprompt` dependen del soporte del navegador; la aplicación mantiene una alternativa de instrucciones manuales en Android y Safari.
 
-Cada actualización que subas a `main` se publicará automáticamente. Para reemplazar una versión, subí los archivos del proyecto nuevo sobre los anteriores, conservando la carpeta `assets`.
+El manifiesto incluye iconos PNG de 192 y 512 px, `start_url`, `scope`, `display: standalone` y tema oscuro. El service worker debe registrarse desde HTTPS o localhost.
 
-## Probar sin instalar herramientas
+## Publicar / actualizar en GitHub Pages
 
-- La forma recomendada es abrir la URL de GitHub Pages desde el celular.
-- También podés abrir `index.html` con doble clic para una prueba básica desde la computadora. El service worker y la instalación PWA requieren HTTPS o localhost.
+1. Descomprimí el ZIP.
+2. Abrí la carpeta del proyecto `la-ocapp` (la carpeta que contiene `index.html`).
+3. Subí su contenido a la raíz del repositorio existente y reemplazá los archivos anteriores.
+4. Confirmá el commit en la rama `main`.
+5. GitHub Pages desplegará la nueva versión.
 
-## Datos y privacidad en esta versión
+No elimines `assets/` ni la carpeta `supabase/`. Para desplegar la función BGG podés usar directamente el editor de Edge Functions de Supabase; no necesitás Python, Node ni la CLI.
 
-La información continúa guardándose en `localStorage` del navegador. Por eso, cada dispositivo tiene sus propios datos y todavía no existe sincronización automática entre teléfonos. Usá **Datos y ajustes → Descargar respaldo** para guardar una copia JSON antes de actualizar o cambiar de dispositivo.
+## Datos, respaldo y sincronización
 
-Esta versión conserva la clave de almacenamiento local anterior (`la-ocapp-data-v1`) para que los datos que ya tengas en ese navegador se mantengan al publicar la actualización.
-
-GitHub Pages aloja los archivos de la web, pero no es una base de datos. Para compartir la misma ludoteca en todos los celulares, la siguiente etapa es conectar Supabase con autenticación y políticas RLS.
-
-## Próxima etapa: sincronización con Supabase
-
-El archivo `SUPABASE_SCHEMA.sql` es un punto de partida e incluye juegos, jugadores, equipos y resultados. Antes de conectar el frontend hay que definir cómo entrarán los integrantes del grupo y aplicar políticas RLS. Nunca debe colocarse una clave `secret` o `service_role` en HTML o JavaScript.
+- La app conserva siempre un respaldo local del estado actual en el navegador.
+- Con una cuenta y grupo activos, los cambios se guardan también en Supabase.
+- Si dos dispositivos cambian el estado a la vez, el control de revisión impide que un guardado antiguo borre al más nuevo. La app conserva una copia descargable del conflicto y pide recargar el estado compartido.
+- Antes de unirte a otro grupo, descargá un respaldo: el estado compartido reemplazará el estado visible en ese navegador.
+- El botón **Descargar respaldo** sigue disponible incluso después de conectar Supabase.
 
 ## Estructura
 
-- `index.html`: punto de entrada.
-- `styles.css`: diseño responsive y dirección visual Art Déco.
-- `app.js`: vistas, lógica, cronómetro, citas, títulos y persistencia local.
-- `manifest.webmanifest`: configuración PWA.
-- `sw.js`: service worker y caché.
-- `assets/ocapp-icon.svg`: icono.
-- `SUPABASE_SCHEMA.sql`: esquema inicial del backend compartido.
-- `.nojekyll`: evita el procesamiento Jekyll de GitHub Pages.
+- `index.html`: punto de entrada; carga Supabase JS UMD y la app.
+- `styles.css`: diseño Art Déco responsive.
+- `app.js`: interfaz, estado local, Auth, sincronización, importación BGG y PWA.
+- `manifest.webmanifest`: manifest PWA con iconos PNG.
+- `sw.js`: caché de recursos propios; no intercepta llamadas cross-origin.
+- `assets/`: iconos vectoriales y PNG.
+- `SUPABASE_SCHEMA.sql`: tablas, RLS y RPCs para grupos/estado compartido/caché.
+- `GUIA_SUPABASE.md`: guía paso a paso de configuración inicial.
+- `supabase/functions/bgg-import/index.ts`: importador BGG server-side (copiar en el editor Dashboard si se despliega sin CLI).
+- `supabase/config.toml`: configuración de la Edge Function.
+
+## Limitaciones conocidas
+
+- La importación BGG requiere Application Token autorizado y despliegue de la Edge Function. No hace scraping del HTML público de BGG.
+- Las imágenes de BGG se muestran desde sus URLs de origen; no se copian a Storage de Supabase.
+- El estado compartido es un documento completo. Es adecuado para un grupo pequeño, pero no para concurrencia intensa o volúmenes grandes.
+- El servicio gratuito de Supabase puede tener pausas o límites operativos propios de su plan.

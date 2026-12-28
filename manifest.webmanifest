@@ -1,17 +1,41 @@
 {
-  "name": "La Ocapp",
+  "id": "./",
+  "name": "La Ocapp — Archivo de la mesa",
   "short_name": "La Ocapp",
   "description": "Ludoteca compartida, actas, citas y distinciones de La Ocapp.",
+  "lang": "es-AR",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait-primary",
   "background_color": "#0A0A0A",
   "theme_color": "#0A0A0A",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
   "icons": [
     {
-      "src": "assets/ocapp-icon.svg",
+      "src": "assets/ocapp-192.png",
       "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/ocapp-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/ocapp-icon.svg",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

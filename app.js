@@ -1,5 +1,22 @@
-/* La Ocapp — MVP local-first. Backend compartido: siguiente iteración con Supabase. */
+/* La Ocapp — aplicación local-first con sincronización de grupo vía Supabase. */
 const STORAGE_KEY = 'la-ocapp-data-v1';
+const SUPABASE_CONFIG_KEY = 'la-ocapp-supabase-config-v1';
+const SUPABASE_GROUP_KEY = 'la-ocapp-supabase-group-v1';
+const SUPABASE_CONFLICT_KEY = 'la-ocapp-cloud-conflict-backup-v1';
+let supabaseClient = null;
+let supabaseUser = null;
+let supabaseGroupId = localStorage.getItem(SUPABASE_GROUP_KEY) || '';
+let supabaseGroupName = localStorage.getItem('la-ocapp-group-name-v1') || '';
+let supabaseInviteCode = localStorage.getItem('la-ocapp-group-invite-v1') || '';
+let cloudRevision = 0;
+let cloudSaveTimer = null;
+let cloudSaving = false;
+let cloudSavePending = false;
+let cloudApplying = false;
+let cloudConflict = false;
+let cloudChannel = null;
+let deferredInstallPrompt = null;
+let appInstalled = false;
 const emptyData = () => ({ games: [], players: [], teams: [], sessions: [], nicknameAchievements: {}, nicknameBoard: { holders: {}, history: [] }, createdAt: new Date().toISOString() });
 let data = loadData();
 let currentView = 'inicio';
@@ -116,8 +133,99 @@ const OCAPP_QUOTES = [
   {id:'boss-nass-friends',text:'Quizá podamos ser amigos.',by:'Boss Nass',work:'Star Wars: La amenaza fantasma (1999)',url:'https://www.starwars.com/news/star-wars-the-phantom-menace-quotes',tone:'team'},
   {id:'jarjar-steady',text:'Calma. Calma.',by:'Jar Jar Binks',work:'Star Wars: La amenaza fantasma (1999)',url:'https://www.starwars.com/news/star-wars-the-phantom-menace-quotes',tone:'resilience'},
   {id:'geralt-evil',text:'El mal es el mal. Menor, mayor, mediano: es lo mismo.',by:'Geralt de Rivia',work:'The Witcher · “The End’s Beginning” (2019)',url:'https://www.sparknotes.com/lit/the-last-wish/the-nature-of-evil/',tone:'general'},
-  {id:'ellie-endure',text:'Resiste y sobrevive.',by:'Ellie',work:'The Last of Us (2013)',url:'https://www.youtube.com/watch?v=08r8aSHtgu4',tone:'resilience'}
+  {id:'ellie-endure',text:'Resiste y sobrevive.',by:'Ellie',work:'The Last of Us (2013)',url:'https://www.youtube.com/watch?v=08r8aSHtgu4',tone:'resilience'},
+  // ANIME · selección de referencias populares. Traducciones/adaptaciones breves al español.
+  {id:'naruto-word',text:'Nunca me retracto de mis palabras. Ese es mi camino ninja.',by:'Naruto Uzumaki',work:'Naruto · cita recurrente',url:'https://en.wikiquote.org/wiki/Naruto',tone:'competition'},
+  {id:'naruto-dattebayo',text:'¡Dattebayo!',by:'Naruto Uzumaki',work:'Naruto · latiguillo del personaje',url:'https://en.wikiquote.org/wiki/Naruto',tone:'game'},
+  {id:'luffy-pirate-king',text:'¡Voy a ser el rey de los piratas!',by:'Monkey D. Luffy',work:'One Piece',url:'https://www.crunchyroll.com/news/features/2025/5/12/one-piece-quotes',tone:'competition'},
+  {id:'robin-live',text:'¡Quiero vivir!',by:'Nico Robin',work:'One Piece · episodio 278',url:'https://www.crunchyroll.com/news/features/2025/5/12/one-piece-quotes',tone:'resilience'},
+  {id:'whitebeard-real',text:'¡El One Piece existe!',by:'Barbablanca',work:'One Piece',url:'https://www.crunchyroll.com/news/features/2025/5/12/one-piece-quotes',tone:'game'},
+  {id:'saul-alone',text:'Nadie nace en este mundo para estar solo.',by:'Jaguar D. Saul',work:'One Piece · episodio 278',url:'https://www.crunchyroll.com/news/features/2025/5/12/one-piece-quotes',tone:'team'},
+  {id:'haikyuu-quit',text:'Si te rendís, el partido termina.',by:'Keishin Ukai',work:'Haikyuu!! · adaptación breve',url:'https://en.wikiquote.org/wiki/Haikyu!!',tone:'competition'},
+  {id:'haikyuu-talent',text:'El talento también se cultiva.',by:'Kōtarō Bokuto',work:'Haikyuu!! · adaptación breve',url:'https://en.wikiquote.org/wiki/Haikyu!!',tone:'team'},
+  {id:'demon-heart',text:'¡Encendé tu corazón!',by:'Kyojuro Rengoku',work:'Demon Slayer: Kimetsu no Yaiba · adaptación del lema',url:'https://en.wikiquote.org/wiki/Demon_Slayer:_Kimetsu_no_Yaiba',tone:'resilience'},
+  {id:'aot-choice',text:'La única forma de saberlo es actuar.',by:'Armin Arlert',work:'Attack on Titan · adaptación breve',url:'https://en.wikiquote.org/wiki/Attack_on_Titan',tone:'game'},
+  {id:'mha-here',text:'¡Estoy aquí!',by:'All Might',work:'My Hero Academia',url:'https://en.wikiquote.org/wiki/My_Hero_Academia',tone:'team'},
+  {id:'death-note-potato',text:'Tomaré una papa frita… y la comeré.',by:'Light Yagami',work:'Death Note',url:'https://en.wikiquote.org/wiki/Death_Note',tone:'game'},
+  {id:'fmab-lesson',text:'Una lección sin dolor carece de sentido.',by:'Edward Elric',work:'Fullmetal Alchemist · adaptación breve',url:'https://en.wikiquote.org/wiki/Fullmetal_Alchemist',tone:'resilience'},
+  {id:'slam-dunk-end',text:'Si te rendís, ahí termina el partido.',by:'Mitsuyoshi Anzai',work:'Slam Dunk · adaptación de la frase célebre',url:'https://www.crunchyroll.com/news/features/2023/3/27/feature-5-inspirational-anime-quotes-to-motivate-you',tone:'competition'},
+  {id:'gintama-beauty',text:'Viví con belleza hasta el final.',by:'Gintoki Sakata',work:'Gintama · adaptación breve',url:'https://www.crunchyroll.com/news/latest/2014/8/19/otaku-name-their-favorite-anime-quotes',tone:'general'},
+  {id:'sailor-moon-punish',text:'¡En nombre de la Luna, te castigaré!',by:'Sailor Moon',work:'Sailor Moon',url:'https://en.wikiquote.org/wiki/Sailor_Moon',tone:'competition'},
+  {id:'pokemon-catch',text:'¡Hazte con todos!',by:'Pokémon',work:'Pokémon · lema internacional',url:'https://www.pokemon.com/es',tone:'game'},
+  {id:'jjk-honored',text:'En el cielo y la tierra, solo yo soy el honrado.',by:'Satoru Gojo',work:'Jujutsu Kaisen · adaptación breve',url:'https://en.wikiquote.org/wiki/Jujutsu_Kaisen',tone:'competition'},
+  {id:'spy-family-peace',text:'La paz mundial depende de esta familia.',by:'Loid Forger',work:'SPY × FAMILY · adaptación breve',url:'https://en.wikiquote.org/wiki/Spy_%C3%97_Family',tone:'team'},
+  {id:'evangelion-protect',text:'Yo te protegeré.',by:'Rei Ayanami',work:'Neon Genesis Evangelion',url:'https://www.crunchyroll.com/news/latest/2014/8/19/otaku-name-their-favorite-anime-quotes',tone:'team'},
+  {id:'sao-game',text:'Si abandonás, ahí sí termina el juego.',by:'Kirito',work:'Sword Art Online · adaptación breve',url:'https://en.wikiquote.org/wiki/Sword_Art_Online',tone:'resilience'},
+  // ARTISTAS POP · declaraciones públicas, no letras de canciones.
+  {id:'beyonce-know',text:'Sé quién soy.',by:'Beyoncé',work:'Entrevista recopilada por Time Out',url:'https://www.timeout.com/music/the-best-beyonce-quotes',tone:'resilience'},
+  {id:'taylor-fearless',text:'Tenés miedo, pero saltás de todos modos.',by:'Taylor Swift',work:'Entrevista con Extra · 2008',url:'https://extratv.com/2008/12/06/swift-and-fearless/',tone:'resilience'},
+  {id:'shakira-terms',text:'Estoy orgullosa de haber triunfado en mis propios términos.',by:'Shakira',work:'Entrevista con Cosmopolitan · 2021',url:'https://www.cosmopolitan.com/entertainment/celebs/a37636616/shakira-cosmopolitan-cover-november-2021/',tone:'competition'},
+  {id:'rihanna-power',text:'Las mujeres son seres poderosos.',by:'Rihanna',work:'Entrevista con ELLE UK · 2013',url:'https://www.elle.com/uk/fashion/celebrity-style/articles/a3165/rihanna-read-full-interview-elle-uk-april-2013/',tone:'resilience'},
+  {id:'adele-friends',text:'No me rodeo de nadie que señale mis inseguridades.',by:'Adele',work:'British Vogue · recopilación de citas',url:'https://www.vogue.co.uk/gallery/adele-best-quotes',tone:'team'},
+  {id:'gaga-true',text:'Sé siempre fiel a vos misma.',by:'Lady Gaga',work:'Vogue · 73 Questions',url:'https://www.vogue.com/video/watch/73-questions-with-lady-gaga',tone:'resilience'},
+  {id:'gaga-confidence',text:'Está bien confiar en una misma.',by:'Lady Gaga',work:'Oprah’s Next Chapter · 2012',url:'https://quote.org/quote/i-think-its-ok-to-be-confident-349576',tone:'resilience'},
+  {id:'rihanna-focus',text:'Me mantuve enfocada y lo hice.',by:'Rihanna',work:'Entrevista con British Vogue · 2012',url:'https://www.vogue.co.uk/article/rihanna-on-body-confidence-and-nerves',tone:'competition'},
+  {id:'shakira-voice',text:'Nunca dejé de agradecer cuando recuperé mi voz.',by:'Shakira',work:'Entrevista con Cosmopolitan · 2021',url:'https://www.cosmopolitan.com/entertainment/celebs/a37636616/shakira-cosmopolitan-cover-november-2021/',tone:'resilience'},
+  // SIMULADORES Y JUEGOS DE VIDA.
+  {id:'sims-sul-sul',text:'Sul sul.',by:'Los Sims',work:'The Sims · saludo en simlish',url:'https://store.epicgames.com/news/the-sims-history-of-conversations-simlish',tone:'general'},
+  {id:'sims-dag-dag',text:'Dag dag.',by:'Los Sims',work:'The Sims · despedida en simlish',url:'https://store.epicgames.com/news/the-sims-history-of-conversations-simlish',tone:'general'},
+  {id:'sims-neibs',text:'Neibs.',by:'Los Sims',work:'The Sims · “no” en simlish',url:'https://store.epicgames.com/news/the-sims-history-of-conversations-simlish',tone:'competition'},
+  {id:'sims-oh-feebee',text:'Oh feebee lay.',by:'Los Sims',work:'The Sims · “tengo hambre” en simlish',url:'https://store.epicgames.com/news/the-sims-history-of-conversations-simlish',tone:'drink'},
+  {id:'animal-crossing',text:'Hoy es un buen día para empezar de nuevo.',by:'Animal Crossing',work:'Animal Crossing · frase original inspirada en el tono del juego',url:'https://www.nintendo.com/us/store/products/animal-crossing-new-horizons-switch/',tone:'resilience'},
+  {id:'stardew-valley',text:'La vida en el valle se mide en estaciones.',by:'Stardew Valley',work:'Stardew Valley · frase original inspirada en el juego',url:'https://www.stardewvalley.net/',tone:'general'},
+  {id:'flight-sim',text:'La torre concede la palabra; el cielo, la última decisión.',by:'La Ocapp',work:'Homenaje a los simuladores de vuelo',url:'https://www.flightsimulator.com/',tone:'game'},
+  // CINE ARGENTINO · réplicas breves y verificables.
+  {id:'carroza-ravioles',text:'Yo hago ravioles, ella hace ravioles.',by:'Elvira',work:'Esperando la carroza (1985)',url:'https://www.cultura.gob.ar/noticias/lo-que-nadie-supo-de-lo-que-todos-vieron-1/',tone:'game'},
+  {id:'carroza-empanadas',text:'Tres empanadas que sobraron de anoche para dos personas.',by:'Antonio',work:'Esperando la carroza (1985)',url:'https://www.cultura.gob.ar/noticias/lo-que-nadie-supo-de-lo-que-todos-vieron-1/',tone:'drink'},
+  {id:'carroza-pelotudo',text:'Ahí lo tenés al pelotudo.',by:'Antonio',work:'Esperando la carroza (1985)',url:'https://www.cultura.gob.ar/noticias/lo-que-nadie-supo-de-lo-que-todos-vieron-1/',tone:'competition'},
+  {id:'caballos-vida',text:'La puta que vale la pena estar vivo.',by:'Martín',work:'Caballos salvajes (1995)',url:'https://www.infobae.com/2015/12/08/1775180-12-frases-inolvidables-del-cine-argentino/',tone:'general'},
+  {id:'secreto-pasion',text:'No puede cambiar su pasión.',by:'Pablo Sandoval',work:'El secreto de sus ojos (2009)',url:'https://www.imdb.com/es/title/tt1305806/quotes/',tone:'resilience'},
+  {id:'secreto-perpetua',text:'Usted dijo perpetua.',by:'Pablo Rago',work:'El secreto de sus ojos (2009)',url:'https://www.infobae.com/2015/12/08/1775180-12-frases-inolvidables-del-cine-argentino/',tone:'competition'},
+  {id:'nueve-tarifas',text:'No hay santos, lo que hay son tarifas diferentes.',by:'Marcos',work:'Nueve reinas (2000)',url:'https://tourdesabores.com/cine-argentino-5-peliculas-imperdibles/',tone:'competition'},
+  {id:'tango-compra',text:'Todo no se compra, todo no se vende.',by:'Tango Feroz',work:'Tango Feroz (1993)',url:'https://www.infobae.com/2015/12/08/1775180-12-frases-inolvidables-del-cine-argentino/',tone:'general'},
+  {id:'novio-sagitario',text:'Todos de sagitario.',by:'Andrea',work:'Un novio para mi mujer (2008)',url:'https://www.infobae.com/2015/12/08/1775180-12-frases-inolvidables-del-cine-argentino/',tone:'game'},
 ];
+
+
+const CEREMONY_MOTTOS = [
+  ['EL JUEGO','ES UNA FORMA','DE CEREMONIA'],
+  ['LA MESA','ES NUESTRO','TERRITORIO'],
+  ['CADA PARTIDA','MERECE','SU RITUAL'],
+  ['EL AZAR','TAMBIÉN EXIGE','ELEGANCIA'],
+  ['DONDE HAY DADOS','HAY DESTINO'],
+  ['UNA MESA','MUCHAS','VERSIONES'],
+  ['EL TABLERO','NO ADMITE','TESTIGOS MUDOS'],
+  ['LA NOCHE','PERTENECE','A QUIEN JUEGA'],
+  ['QUE EL AZAR','TOME ASIENTO'],
+  ['EL RITUAL','COMIENZA','AL REPARTIR'],
+  ['LAS REGLAS','SON EL PRINCIPIO','NO EL FINAL'],
+  ['LA SUERTE','TAMBIÉN TIENE','MEMORIA'],
+  ['EL ÚLTIMO TURNO','NO ES','UNA SENTENCIA'],
+  ['EL CARTÓN','TAMBIÉN ES','CULTURA'],
+  ['LA ESTRATEGIA','ES OTRA FORMA','DE ELEGANCIA'],
+  ['EL DESTINO','SE DISCUTE','EN LA MESA'],
+  ['QUE HABLEN','LAS FICHAS'],
+  ['TODA VICTORIA','EXIGE','SU ACTA'],
+  ['LA DERROTA','TAMBIÉN','DEJA ARCHIVO'],
+  ['LOS DADOS','NO CONOCEN','JERARQUÍAS'],
+  ['EL EQUIPO','HACE','LA DIFERENCIA'],
+  ['UNA MESA','NO ES','UN ESCENARIO'],
+  ['LOS GRANDES RELATOS','CABEN EN','UNA CAJA'],
+  ['JUGAR','ES TOMARSE EN SERIO','EL AZAR'],
+  ['LA NOCHE','AÚN NO TIENE','GANADOR'],
+  ['EL INVENTARIO','ES FINITO','LA AMBICIÓN NO'],
+  ['CADA FICHA','TIENE','UN DESTINO'],
+  ['EL SILENCIO','ANTES DEL DADO'],
+  ['QUE CONSTE','EN EL','LIBRO DE ACTAS'],
+  ['ENTRE AMIGOS','HASTA EL AZAR','ES POLÍTICA']
+];
+let lastCeremonyIndex = -1;
+function pickCeremonyMotto() {
+  let index = Math.floor(Math.random() * CEREMONY_MOTTOS.length);
+  if (CEREMONY_MOTTOS.length > 1) while (index === lastCeremonyIndex) index = Math.floor(Math.random() * CEREMONY_MOTTOS.length);
+  lastCeremonyIndex = index;
+  return CEREMONY_MOTTOS[index].map(esc).join('<br>');
+}
 
 const NICKNAME_TITLES = [
   {id:'debutante',name:'EL DEBUTANTE',kind:'achievement',metric:'plays',target:1,description:'La primera acta quedó asentada. Tu nombre ya pertenece al archivo.',flair:'PRIMERA PARTIDA'},
@@ -171,7 +279,264 @@ function migrateLegacyTeamWins(target) {
     session.winnerPlayerIds = members;
   }
 }
-function saveData() { lastNicknameTransfers = reconcileNicknameBoard(); localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+function saveData() {
+  lastNicknameTransfers = reconcileNicknameBoard();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  if (!cloudApplying) scheduleCloudSave();
+}
+
+function readSupabaseConfig() {
+  try { return JSON.parse(localStorage.getItem(SUPABASE_CONFIG_KEY) || 'null'); } catch { return null; }
+}
+function hasLocalData() { return Boolean(data.games.length || data.players.length || data.teams.length || data.sessions.length); }
+function cloudReady() { return Boolean(supabaseClient && supabaseUser && supabaseGroupId && !cloudConflict); }
+function supabaseClientFromConfig(config) {
+  if (!window.supabase?.createClient) throw new Error('No se pudo cargar la biblioteca de Supabase. Revisá la conexión a Internet y recargá.');
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(config.url)) throw new Error('La URL debe tener el formato https://TU-PROYECTO.supabase.co');
+  if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key) && !/^eyJ[A-Za-z0-9._-]+$/.test(config.key)) throw new Error('Pegá la clave publishable (sb_publishable_…). No uses la secret key.');
+  return window.supabase.createClient(config.url, config.key, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+}
+function scheduleCloudSave() {
+  if (!cloudReady() || cloudApplying) return;
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer = setTimeout(flushCloudSave, 850);
+}
+async function flushCloudSave() {
+  if (!cloudReady() || cloudApplying) return;
+  if (cloudSaving) { cloudSavePending = true; return; }
+  cloudSaving = true;
+  try {
+    const payload = JSON.parse(JSON.stringify(data));
+    const { data: nextRevision, error } = await supabaseClient.rpc('save_group_state', {
+      p_group_id: supabaseGroupId,
+      p_payload: payload,
+      p_expected_revision: cloudRevision
+    });
+    if (error) {
+      if (/REVISION_CONFLICT/i.test(`${error.message} ${error.details||''}`)) {
+        localStorage.setItem(SUPABASE_CONFLICT_KEY, JSON.stringify({ data: payload, savedAt: new Date().toISOString(), revision: cloudRevision }));
+        cloudConflict = true;
+        toast('La ludoteca cambió desde otro dispositivo. Tus cambios locales quedaron respaldados; revisá Datos y ajustes.');
+      } else {
+        console.error('Supabase save error:', error);
+        toast('No se pudo sincronizar. Los cambios siguen guardados en este dispositivo.');
+      }
+    } else {
+      cloudRevision = Number(nextRevision) || cloudRevision + 1;
+      updateCloudBadge();
+    }
+  } catch (error) {
+    console.error(error);
+    toast('No se pudo contactar Supabase. Los cambios siguen guardados localmente.');
+  } finally {
+    cloudSaving = false;
+    if (cloudSavePending) { cloudSavePending = false; scheduleCloudSave(); }
+  }
+}
+function disconnectCloudChannel() {
+  if (cloudChannel && supabaseClient) supabaseClient.removeChannel(cloudChannel).catch(()=>{});
+  cloudChannel = null;
+}
+function subscribeToGroupState() {
+  disconnectCloudChannel();
+  if (!supabaseClient || !supabaseGroupId) return;
+  cloudChannel = supabaseClient.channel(`la-ocapp-group-${supabaseGroupId}`)
+    .on('postgres_changes', { event:'UPDATE', schema:'public', table:'group_state', filter:`group_id=eq.${supabaseGroupId}` }, payload => {
+      const incoming = Number(payload.new?.revision || 0);
+      if (!incoming || incoming <= cloudRevision || cloudApplying || cloudSaving) return;
+      const current = payload.new?.payload;
+      if (!current || typeof current !== 'object') return;
+      cloudApplying = true;
+      data = { ...emptyData(), ...current };
+      data.games ||= []; data.players ||= []; data.teams ||= []; data.sessions ||= [];
+      migrateLegacyTeamWins(data);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      cloudRevision = incoming;
+      cloudApplying = false;
+      render();
+      toast('El archivo compartido se ha actualizado.');
+      updateCloudBadge();
+    })
+    .subscribe();
+}
+async function loadCloudGroup(groupId, groupName='') {
+  if (!supabaseClient || !supabaseUser) throw new Error('Iniciá sesión para abrir la ludoteca compartida.');
+  const { data: record, error } = await supabaseClient.from('group_state').select('payload,revision').eq('group_id', groupId).single();
+  if (error) throw error;
+  cloudApplying = true;
+  data = { ...emptyData(), ...(record.payload || {}) };
+  data.games ||= []; data.players ||= []; data.teams ||= []; data.sessions ||= [];
+  migrateLegacyTeamWins(data);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  supabaseGroupId = groupId; cloudRevision = Number(record.revision) || 1; cloudConflict = false;
+  localStorage.setItem(SUPABASE_GROUP_KEY, groupId);
+  if (groupName) { supabaseGroupName = groupName; localStorage.setItem('la-ocapp-group-name-v1', groupName); }
+  cloudApplying = false;
+  subscribeToGroupState();
+  render(); updateCloudBadge();
+}
+async function getMyGroups() {
+  const { data: memberships, error } = await supabaseClient.from('group_members').select('group_id,role').eq('user_id', supabaseUser.id);
+  if (error) throw error;
+  const ids = (memberships || []).map(m=>m.group_id);
+  if (!ids.length) return [];
+  const { data: groups, error: groupError } = await supabaseClient.from('groups').select('id,name').in('id', ids);
+  if (groupError) throw groupError;
+  return groups || [];
+}
+async function initializeCloud() {
+  const config = readSupabaseConfig();
+  if (!config?.url || !config?.key || !window.supabase?.createClient) { updateInstallButton(); return; }
+  try {
+    supabaseClient = supabaseClientFromConfig(config);
+    const { data: sessionData, error } = await supabaseClient.auth.getSession();
+    if (error) throw error;
+    supabaseUser = sessionData.session?.user || null;
+    if (supabaseUser) await initializeUserGroups();
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      supabaseUser = session?.user || null;
+      if (event === 'SIGNED_OUT') { disconnectCloudChannel(); supabaseGroupId=''; cloudRevision=0; localStorage.removeItem(SUPABASE_GROUP_KEY); }
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') setTimeout(()=>initializeUserGroups().catch(err=>{console.error(err);toast('No se pudo abrir la ludoteca compartida.');}),0);
+      if (currentView === 'ajustes') render();
+    });
+    if (currentView === 'ajustes') render();
+  } catch (error) {
+    console.error(error);
+    toast(error.message || 'No se pudo inicializar Supabase.');
+  }
+  updateInstallButton();
+}
+async function initializeUserGroups() {
+  if (!supabaseClient || !supabaseUser) return;
+  const groups = await getMyGroups();
+  if (!groups.length) {
+    supabaseGroupId = ''; supabaseGroupName = ''; cloudRevision = 0;
+    localStorage.removeItem(SUPABASE_GROUP_KEY); disconnectCloudChannel();
+    if (currentView === 'ajustes') render();
+    return;
+  }
+  let chosen = groups.find(g=>g.id===supabaseGroupId) || groups[0];
+  if (chosen.id !== supabaseGroupId || !cloudRevision) await loadCloudGroup(chosen.id, chosen.name);
+  else { supabaseGroupName = chosen.name; subscribeToGroupState(); }
+  if (currentView === 'ajustes') render();
+}
+async function saveSupabaseConfig() {
+  const url = document.getElementById('cloud-url')?.value.trim().replace(/\/$/,'');
+  const key = document.getElementById('cloud-publishable-key')?.value.trim();
+  const test = { url, key };
+  // Validate before persisting, so a typo never disables a previously working setup.
+  supabaseClientFromConfig(test);
+  localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify(test));
+  supabaseClient = supabaseClientFromConfig(test);
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  supabaseUser = sessionData.session?.user || null;
+  render();
+  if (supabaseUser) await initializeUserGroups();
+  toast('Configuración de Supabase guardada en este navegador.');
+}
+async function signUpCloud() {
+  const email = document.getElementById('cloud-email')?.value.trim();
+  const password = document.getElementById('cloud-password')?.value;
+  if (!email || !password || password.length < 8) { toast('Indicá un correo y una contraseña de al menos 8 caracteres.'); return; }
+  const { data: result, error } = await supabaseClient.auth.signUp({ email, password });
+  if (error) throw error;
+  supabaseUser = result.user || null;
+  if (!result.session) toast('Cuenta creada. Revisá el correo para confirmar y después iniciá sesión.');
+  else { await initializeUserGroups(); toast('Cuenta creada.'); }
+  render();
+}
+async function signInCloud() {
+  const email = document.getElementById('cloud-email')?.value.trim();
+  const password = document.getElementById('cloud-password')?.value;
+  const { data: result, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  supabaseUser = result.user;
+  await initializeUserGroups();
+  render(); toast('Sesión iniciada.');
+}
+async function signOutCloud() {
+  if (!supabaseClient) return;
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) throw error;
+  supabaseUser = null; supabaseGroupId=''; cloudRevision=0; disconnectCloudChannel();
+  localStorage.removeItem(SUPABASE_GROUP_KEY);
+  render(); toast('Sesión cerrada. Los datos locales no se borraron.');
+}
+function makeInviteCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(10); crypto.getRandomValues(bytes);
+  return Array.from(bytes, b=>alphabet[b % alphabet.length]).join('');
+}
+async function createCloudGroup() {
+  const name = document.getElementById('cloud-group-name')?.value.trim() || 'La ludoteca';
+  const inviteCode = makeInviteCode();
+  const payload = JSON.parse(JSON.stringify(data));
+  const { data: groupId, error } = await supabaseClient.rpc('create_group', { p_name:name, p_invite_code:inviteCode, p_initial_payload:payload });
+  if (error) throw error;
+  supabaseInviteCode = inviteCode; localStorage.setItem('la-ocapp-group-invite-v1', inviteCode);
+  supabaseGroupId = groupId; localStorage.setItem(SUPABASE_GROUP_KEY, groupId);
+  await loadCloudGroup(groupId, name);
+  // The RPC has already inserted the local payload at revision 1.
+  const { data: row, error: loadError } = await supabaseClient.from('group_state').select('revision').eq('group_id', groupId).single();
+  if (loadError) throw loadError;
+  cloudRevision = Number(row.revision) || 1;
+  render(); toast('Ludoteca compartida creada. Compartí el código de invitación.');
+}
+async function joinCloudGroup() {
+  const code = document.getElementById('cloud-join-code')?.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if (!code) { toast('Ingresá el código de invitación.'); return; }
+  if (hasLocalData() && !confirm('Al incorporarte, los datos compartidos reemplazarán los datos de este navegador. Descargá un respaldo antes si necesitás conservarlos. ¿Continuar?')) return;
+  const { data: groupId, error } = await supabaseClient.rpc('join_group_by_code', { p_invite_code:code });
+  if (error) throw error;
+  const groups = await getMyGroups();
+  const group = groups.find(g=>g.id===groupId);
+  await loadCloudGroup(groupId, group?.name || 'Ludoteca compartida');
+  toast('Te incorporaste a la ludoteca compartida.');
+}
+async function reloadCloudGroup() {
+  if (!supabaseGroupId) return;
+  const { data: groups } = await getMyGroups();
+  const group = groups.find(g=>g.id===supabaseGroupId);
+  localStorage.removeItem(SUPABASE_CONFLICT_KEY);
+  await loadCloudGroup(supabaseGroupId, group?.name || supabaseGroupName);
+  toast('Se cargó la versión compartida.');
+}
+function updateCloudBadge() {
+  const el = document.getElementById('cloud-connection-status');
+  if (el) el.textContent = cloudConflict ? 'CONFLICTO PENDIENTE' : cloudReady() ? `SINCRONIZADO · REV. ${cloudRevision}` : supabaseUser ? 'SESIÓN ACTIVA · SIN LUDOTECA' : 'NO CONECTADO';
+}
+function renderCloudSettings() {
+  const config = readSupabaseConfig();
+  if (!config) return `<section class="setting-card cloud-setup-card"><h3>LA LUDOTECA COMPARTIDA</h3><p>Conectá un proyecto Supabase. La URL y la clave publishable son públicas por diseño; las políticas de la base de datos controlan el acceso.</p><div class="form-field"><label for="cloud-url">URL DEL PROYECTO</label><input id="cloud-url" type="url" placeholder="https://tu-proyecto.supabase.co" autocomplete="url"></div><div class="form-field"><label for="cloud-publishable-key">CLAVE PUBLISHABLE</label><input id="cloud-publishable-key" type="password" placeholder="sb_publishable_…" autocomplete="off"></div><button class="btn primary" data-action="cloud-save-config">GUARDAR CONFIGURACIÓN</button><p class="form-hint">Nunca pegues aquí una secret key o service_role. Esta aplicación solo necesita la clave publishable.</p></section>`;
+  const authMarkup = !supabaseUser ? `<section class="setting-card"><h3>ACCESO DEL GRUPO</h3><p>Cada amigo tendrá su propio acceso. El nombre del jugador en las partidas sigue siendo un registro del grupo, no una cuenta.</p><div class="form-field"><label for="cloud-email">CORREO ELECTRÓNICO</label><input id="cloud-email" type="email" autocomplete="email" placeholder="vos@ejemplo.com"></div><div class="form-field"><label for="cloud-password">CONTRASEÑA</label><input id="cloud-password" type="password" minlength="8" autocomplete="current-password" placeholder="Mínimo 8 caracteres"></div><div class="cloud-actions"><button class="btn primary" data-action="cloud-sign-in">INICIAR SESIÓN</button><button class="btn" data-action="cloud-sign-up">CREAR CUENTA</button></div></section>` : `<section class="setting-card"><h3>SESIÓN</h3><p>Autenticado como <strong>${esc(supabaseUser.email || 'usuario')}</strong>.</p><button class="btn" data-action="cloud-sign-out">CERRAR SESIÓN</button></section>`;
+  const groupMarkup = !supabaseUser ? '' : supabaseGroupId ? `<section class="setting-card cloud-group-card"><h3>${esc(supabaseGroupName || 'LUDOTECA COMPARTIDA')}</h3><p id="cloud-connection-status">${cloudConflict?'CONFLICTO PENDIENTE':`SINCRONIZADO · REV. ${cloudRevision}`}</p><div class="cloud-actions"><button class="btn" data-action="cloud-sync-now">SINCRONIZAR AHORA</button>${supabaseInviteCode?`<button class="btn primary" data-action="cloud-copy-invite">COPIAR INVITACIÓN · ${esc(supabaseInviteCode)}</button>`:''}</div>${cloudConflict?`<p class="form-hint">Tus cambios locales están guardados en una copia separada. Descargala antes de recargar la versión compartida.</p><div class="cloud-actions"><button class="btn" data-action="cloud-download-conflict">DESCARGAR CAMBIOS LOCALES</button><button class="btn primary" data-action="cloud-reload">RECARGAR DATOS COMPARTIDOS</button></div>`:`<p class="form-hint">Compartí el código de invitación con tus amigos. Los cambios se sincronizan automáticamente; si dos personas editan al mismo tiempo, la app evita sobrescribir silenciosamente el trabajo de la otra.</p>`}</section>` : `<section class="setting-card cloud-group-card"><h3>CONSTITUIR LA MESA</h3><p>Creá una nueva ludoteca compartida con los datos que ya guardaste en este navegador, o incorporate con un código que te haya enviado otro integrante.</p><div class="form-field"><label for="cloud-group-name">NOMBRE DEL GRUPO</label><input id="cloud-group-name" maxlength="70" value="La ludoteca" placeholder="Ej. Los jueves de mesa"></div><button class="btn primary" data-action="cloud-create-group">CREAR LUDOTECA Y SUBIR MIS DATOS</button><div class="divider"></div><div class="form-field"><label for="cloud-join-code">CÓDIGO DE INVITACIÓN</label><input id="cloud-join-code" maxlength="16" placeholder="ABC123XYZ9" autocomplete="off"></div><button class="btn" data-action="cloud-join-group">UNIRME A UNA LUDOTECA</button></section>`;
+  return `<section class="setting-card cloud-config-card"><h3>PROYECTO SUPABASE</h3><p>Conectado a <strong>${esc(config.url)}</strong>. La clave publishable se conserva en este navegador.</p><button class="btn small" data-action="cloud-edit-config">CAMBIAR CONFIGURACIÓN</button></section>${authMarkup}${groupMarkup}`;
+}
+function downloadConflictBackup() {
+  const raw = localStorage.getItem(SUPABASE_CONFLICT_KEY);
+  if (!raw) { toast('No hay una copia local pendiente.'); return; }
+  const blob = new Blob([raw], {type:'application/json'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=`la-ocapp-cambios-locales-${dateInputToday()}.json`; a.click(); URL.revokeObjectURL(a.href);
+}
+async function handleCloudAction(action) {
+  try {
+    if (action === 'cloud-save-config') await saveSupabaseConfig();
+    else if (action === 'cloud-edit-config') { if (confirm('Cambiar la configuración no borra los datos locales, pero requiere volver a conectar la cuenta. ¿Continuar?')) { localStorage.removeItem(SUPABASE_CONFIG_KEY); await signOutCloud().catch(()=>{}); render(); } }
+    else if (action === 'cloud-sign-in') await signInCloud();
+    else if (action === 'cloud-sign-up') await signUpCloud();
+    else if (action === 'cloud-sign-out') await signOutCloud();
+    else if (action === 'cloud-create-group') await createCloudGroup();
+    else if (action === 'cloud-join-group') await joinCloudGroup();
+    else if (action === 'cloud-sync-now') { await flushCloudSave(); toast('Se solicitó la sincronización.'); }
+    else if (action === 'cloud-reload') await reloadCloudGroup();
+    else if (action === 'cloud-download-conflict') downloadConflictBackup();
+    else if (action === 'cloud-copy-invite') { await navigator.clipboard.writeText(supabaseInviteCode); toast('Código de invitación copiado.'); }
+  } catch (error) {
+    console.error(error);
+    toast(error.message || 'La operación no pudo completarse.');
+  }
+}
+
 function uid() { return (crypto?.randomUUID?.() || `id-${Date.now()}-${Math.random().toString(16).slice(2)}`); }
 function esc(value='') { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmtDate(date) { if (!date) return 'Sin partidas'; const d = new Date(`${date}T12:00:00`); return d.toLocaleDateString('es-AR',{day:'2-digit',month:'short',year:'numeric'}); }
@@ -337,7 +702,7 @@ function renderHome() {
   const heroAction=nGames?`<button class="btn" data-action="new-session">＋ Iniciar partida</button>`:`<button class="btn" data-action="add-game">＋ Cargar primer juego</button>`;
   const top=topGames(4);
   return `${pageHeading('LA LUDOTECA DEL GRUPO','La mesa está dispuesta','Inventario, memoria y ceremonial estadístico de la mesa.',`<button class="btn primary" data-action="new-session">＋ Nueva partida</button>`)}
-    <section class="hero"><div class="hero-copy"><span class="hero-kicker">LA OCAPP · ARCHIVO DE LA MESA</span><h2>EL JUEGO<br>ES UNA FORMA<br>DE CEREMONIA.</h2><p>Un inventario, una memoria compartida y el debido reconocimiento de cada hazaña.</p>${heroAction}</div><div class="hero-decoration"><div class="goose-stamp">🪿</div><span class="hero-goose goose-one">🪿</span><span class="hero-goose goose-two">🪿</span></div></section>
+    <section class="hero"><div class="hero-copy"><span class="hero-kicker">LA OCAPP · ARCHIVO DE LA MESA</span><h2 class="ceremony-motto">${pickCeremonyMotto()}</h2><p>Un inventario, una memoria compartida y el debido reconocimiento de cada hazaña.</p>${heroAction}</div><div class="hero-decoration"><div class="goose-stamp">🪿</div><span class="hero-goose goose-one">🪿</span><span class="hero-goose goose-two">🪿</span></div></section>
     <div class="stats-grid">${statCard('Juegos en la ludoteca',nGames,'En el inventario','▤')}${statCard('Partidas registradas',played,'Historial acumulado','◷')}${statCard('Jugadores',nPlayers,'En la tabla','♙')}${statCard('Última partida',last?fmtDate(last.date):'—',last?esc(gameById(last.gameId)?.name||'Juego eliminado'):'Sin registros','✦')}</div>
     <div class="section-head"><div><h2>Elegí el próximo movimiento</h2><p>La suerte, los datos o una incorporación nueva.</p></div></div>
     <div class="quick-grid"><button class="quick-card" data-action="random"><span class="quick-symbol">⚄</span><strong>SORTEO DE LA OCASIÓN</strong><small>Que el azar asuma la responsabilidad de elegir.</small></button><button class="quick-card" data-action="recommend"><span class="quick-symbol">✧</span><strong>SELECCIÓN CURADA</strong><small>Una recomendación dictada por los datos de la colección.</small></button><button class="quick-card" data-action="add-game"><span class="quick-symbol">＋</span><strong>NUEVA ADQUISICIÓN</strong><small>Incorporá otra pieza al acervo.</small></button></div>
@@ -421,11 +786,11 @@ function renderStats() {
 }
 function renderSettings() {
   return `${pageHeading('CONFIGURACIÓN','Datos y ajustes','El archivo local, su conservación y las operaciones de traslado.')}
-    <div class="settings-grid"><section class="setting-card"><h3>Exportar datos</h3><p>Descargá una copia en formato JSON con juegos, jugadores y partidas. Es útil como respaldo o para mover los datos a otro dispositivo.</p><button class="btn primary" data-action="export-data">↓ Descargar respaldo</button></section>
-    <section class="setting-card"><h3>Importar datos</h3><p>Recuperá un respaldo JSON de La Ocapp. La importación reemplaza los datos que estén guardados actualmente en este navegador.</p><button class="btn" data-action="import-data">↑ Importar respaldo</button><input id="import-file" type="file" accept="application/json,.json" class="hidden"></section>
-    <section class="setting-card"><h3>Cargar datos de ejemplo</h3><p>Probá la aplicación con algunos juegos ficticios. Solo se habilita cuando la ludoteca está vacía.</p><button class="btn" data-action="demo-data" ${data.games.length||data.players.length||data.sessions.length?'disabled':''}>Cargar ejemplo</button></section>
-    <section class="setting-card"><h3>Borrar datos locales</h3><p>Eliminá todos los juegos, jugadores y partidas de este navegador. Antes, descargá un respaldo si querés conservarlos.</p><button class="btn danger" data-action="reset-data">Borrar todos los datos</button></section></div>
-    <div class="panel" style="margin-top:16px"><div class="panel-title"><h3>Sobre esta versión</h3><span>PROTOTIPO 0.5 · ART DÉCO</span></div><p class="muted" style="font-size:11px;line-height:1.6;margin:0">La Ocapp es una aplicación de uso privado y recreativo. Esta primera versión guarda la información en el almacenamiento local del navegador. Por eso, los datos todavía no se comparten automáticamente entre los celulares del grupo. La próxima etapa es conectar una base de datos compartida.</p></div>`;
+    <div class="settings-grid">${renderCloudSettings()}<section class="setting-card"><h3>INSTALAR LA OCAPP</h3><p>Agregá La Ocapp a la pantalla de inicio para abrirla como una aplicación, sin buscar la dirección cada vez.</p><button class="btn primary" data-action="install-app">INSTALAR / AÑADIR A INICIO</button><p class="form-hint">En Android, Chrome puede abrir el diálogo de instalación. En iPhone o cuando el navegador no ofrezca ese diálogo, usá el menú Compartir o ⋮ del navegador.</p></section><section class="setting-card"><h3>EXPORTAR DATOS</h3><p>Descargá una copia en formato JSON con juegos, jugadores y partidas. Es útil como respaldo o para mover los datos a otro dispositivo.</p><button class="btn" data-action="export-data">↓ DESCARGAR RESPALDO</button></section>
+    <section class="setting-card"><h3>IMPORTAR DATOS</h3><p>Recuperá un respaldo JSON de La Ocapp. La importación reemplaza los datos que estén guardados actualmente en este navegador.</p><button class="btn" data-action="import-data">↑ IMPORTAR RESPALDO</button><input id="import-file" type="file" accept="application/json,.json" class="hidden"></section>
+    <section class="setting-card"><h3>CARGAR DATOS DE EJEMPLO</h3><p>Probá la aplicación con algunos juegos ficticios. Solo se habilita cuando la ludoteca está vacía.</p><button class="btn" data-action="demo-data" ${data.games.length||data.players.length||data.sessions.length?'disabled':''}>CARGAR EJEMPLO</button></section>
+    <section class="setting-card"><h3>BORRAR DATOS LOCALES</h3><p>Eliminá todos los juegos, jugadores y partidas de este navegador. Antes, descargá un respaldo si querés conservarlos.</p><button class="btn danger" data-action="reset-data">BORRAR TODOS LOS DATOS</button></section></div>
+    <div class="panel" style="margin-top:16px"><div class="panel-title"><h3>SOBRE ESTA VERSIÓN</h3><span>0.6.2 · ART DÉCO</span></div><p class="muted" style="font-size:11px;line-height:1.6;margin:0">La Ocapp conserva una copia local y, cuando hay una ludoteca conectada, sincroniza un archivo compartido con Supabase. GitHub Pages publica la interfaz; Supabase gestiona las cuentas, las invitaciones y los datos del grupo. La importación de BoardGameGeek se procesa en una función del servidor para evitar llamadas directas desde cada navegador.</p></div>`;
 }
 
 function enhanceSelects(scope=document) {
@@ -489,6 +854,7 @@ function closeModal() {
 function gameForm(g={}) {
   const editing=!!g.id;
   const body=`<form id="game-form"><div class="form-grid">
+    <div class="form-field full bgg-import-field"><label for="g-bgg-url">IMPORTAR DESDE BOARDGAMEGEEK</label><div class="bgg-import-row"><input id="g-bgg-url" name="bggUrl" type="url" value="${esc(g.bggUrl||'')}" placeholder="https://boardgamegeek.com/boardgame/13/catan"><button type="button" class="btn accent" data-action="bgg-import">IMPORTAR</button></div><span class="form-hint">Pegá el enlace de la ficha. La Ocapp recuperará los datos bibliográficos y estadísticos disponibles; modalidad, equipos y biblioteca se completan aquí.</span><a class="bgg-credit" href="https://boardgamegeek.com/" target="_blank" rel="noopener">POWERED BY BOARDGAMEGEEK ↗</a></div>
     <div class="form-field full"><label for="g-name">Nombre del juego *</label><input id="g-name" name="name" required maxlength="80" value="${esc(g.name||'')}" placeholder="Ej. Catan"></div>
     <div class="form-field"><label for="g-owner">Biblioteca / propietario</label><input id="g-owner" name="owner" value="${esc(g.owner||'')}" placeholder="Ej. Pablo"></div>
     <div class="form-field"><label for="g-mode">Modalidad</label><select id="g-mode" name="mode"><option value="competitive" ${g.mode==='competitive'?'selected':''}>Competitivo</option><option value="cooperative" ${g.mode==='cooperative'?'selected':''}>Cooperativo</option><option value="semi" ${g.mode==='semi'?'selected':''}>Semicooperativo</option></select></div>
@@ -498,11 +864,49 @@ function gameForm(g={}) {
     <div class="form-field"><label for="g-duration">Duración estimada (min)</label><input id="g-duration" name="duration" type="number" min="1" max="999" value="${g.duration??60}"></div>
     <div class="form-field full"><label for="g-teams">¿Se puede jugar por equipos?</label><select id="g-teams" name="supportsTeams"><option value="no" ${g.supportsTeams?'':'selected'}>No</option><option value="yes" ${g.supportsTeams?'selected':''}>Sí</option></select></div>
     <div class="form-field full"><label for="g-genres">Géneros / etiquetas</label><input id="g-genres" name="genres" value="${esc((g.genres||[]).join(', '))}" placeholder="Estrategia, cartas, familiar"><span class="form-hint">Separá las etiquetas con comas.</span></div>
-    <div class="form-field full"><label for="g-image">URL de imagen de portada (opcional)</label><input id="g-image" name="imageUrl" type="url" value="${esc(g.imageUrl||'')}" placeholder="https://..."><span class="form-hint">Podés pegar una URL de imagen. La integración directa con BoardGameGeek queda para una próxima versión.</span></div>
+    <div class="form-field full"><label for="g-image">URL DE IMAGEN DE PORTADA</label><input id="g-image" name="imageUrl" type="url" value="${esc(g.imageUrl||'')}" placeholder="https://..."><span class="form-hint">Podés corregir la imagen manualmente después de importar.</span></div>
     <div class="form-field full"><label for="g-notes">Notas</label><textarea id="g-notes" name="notes" placeholder="Expansiones, edición, ubicación…">${esc(g.notes||'')}</textarea></div>
+    <input type="hidden" id="g-bgg-id" name="bggId" value="${esc(g.bggId||'')}"><input type="hidden" id="g-bgg-data" name="bggData" value="${esc(JSON.stringify(g.bggData||{}))}">
   </div><div class="modal-actions"><button type="button" class="btn" data-action="close-modal">Cancelar</button><button class="btn primary" type="submit">${editing?'Guardar cambios':'Incorporar juego'}</button></div></form>`;
   openModal(editing?'Editar juego':'Añadir a la ludoteca',editing?'Actualizá los datos de este juego.':'Incorporá los datos esenciales al catálogo.',body);
 }
+
+async function importBggGame() {
+  const form = document.getElementById('game-form');
+  const url = document.getElementById('g-bgg-url')?.value.trim();
+  const button = document.querySelector('[data-action="bgg-import"]');
+  if (!url) { toast('Pegá primero el enlace de BoardGameGeek.'); return; }
+  if (!supabaseClient || !supabaseUser) { toast('Conectá una cuenta de Supabase en Datos y ajustes antes de importar desde BGG.'); return; }
+  if (button) { button.disabled=true; button.textContent='CONSULTANDO…'; }
+  try {
+    const { data: result, error } = await supabaseClient.functions.invoke('bgg-import', { body:{ url } });
+    if (error) throw new Error(error.message || 'La función de importación no respondió.');
+    if (!result || result.error) throw new Error(result?.error || 'BoardGameGeek no devolvió información.');
+    const set = (id, value) => { const el=document.getElementById(id); if (el && value!==undefined && value!==null && value!=='') el.value=String(value); };
+    set('g-name', result.name); set('g-min', result.minPlayers); set('g-max', result.maxPlayers); set('g-age', result.minAge); set('g-duration', result.durationMinutes); set('g-image', result.imageUrl); set('g-bgg-id', result.bggId); set('g-bgg-url', result.sourceUrl || url);
+    const genres=[...(result.categories||[]),...(result.mechanics||[])].filter((x,i,a)=>a.indexOf(x)===i);
+    set('g-genres', genres.join(', '));
+    const dataField=document.getElementById('g-bgg-data'); if(dataField) dataField.value=JSON.stringify(result);
+    const notes=document.getElementById('g-notes');
+    if (notes && !notes.value.trim()) {
+      const lines=[];
+      if (result.yearPublished) lines.push(`Año de publicación: ${result.yearPublished}`);
+      if (result.bggRating) lines.push(`Valoración media BGG: ${Number(result.bggRating).toFixed(2)}/10${result.bggRatingsCount?` (${result.bggRatingsCount} valoraciones)`:''}`);
+      if (result.bggWeight) lines.push(`Complejidad media BGG: ${Number(result.bggWeight).toFixed(2)}/5`);
+      if (result.designers?.length) lines.push(`Diseño: ${result.designers.join(', ')}`);
+      if (result.publishers?.length) lines.push(`Editoriales: ${result.publishers.join(', ')}`);
+      if (result.description) lines.push(result.description);
+      notes.value=lines.join('\n\n');
+    }
+    toast(`Datos importados: ${result.name}. Revisalos antes de guardar.`);
+  } catch (error) {
+    console.error(error);
+    toast(error.message || 'No se pudo importar el juego desde BGG.');
+  } finally {
+    if (button) { button.disabled=false; button.textContent='IMPORTAR'; }
+  }
+}
+
 function playerForm(p={}) { const editing=!!p.id; const body=`<form id="player-form"><div class="form-grid"><div class="form-field full"><label for="p-name">Nombre *</label><input id="p-name" name="name" required maxlength="50" value="${esc(p.name||'')}" placeholder="¿Cómo le dicen en el grupo?"></div><div class="form-field full"><label for="p-note">Nota (opcional)</label><input id="p-note" name="note" maxlength="80" value="${esc(p.note||'')}" placeholder="Apodo, equipo habitual…"></div></div><div class="modal-actions"><button type="button" class="btn" data-action="close-modal">Cancelar</button><button type="submit" class="btn primary">${editing?'Guardar cambios':'Incorporar jugador'}</button></div></form>`; openModal(editing?'Editar jugador':'Incorporar jugador','No se exige credencial individual para comparecer en el registro.',body); }
 function teamForm(team={}) {
   const editing=!!team.id;
@@ -732,13 +1136,16 @@ document.addEventListener('click', e=>{
     case 'import-data': document.getElementById('import-file')?.click(); break;
     case 'reset-data': if(confirm('Esto eliminará todos los datos de La Ocapp guardados en este navegador. ¿Continuar?')){data=emptyData();saveData();render();toast('Se borraron los datos locales.');}break;
     case 'demo-data': loadDemoData(); break;
+    case 'cloud-save-config': case 'cloud-edit-config': case 'cloud-sign-in': case 'cloud-sign-up': case 'cloud-sign-out': case 'cloud-create-group': case 'cloud-join-group': case 'cloud-sync-now': case 'cloud-reload': case 'cloud-download-conflict': case 'cloud-copy-invite': handleCloudAction(action); break;
+    case 'bgg-import': importBggGame(); break;
+    case 'install-app': installLaOcapp(); break;
   }
 });
 document.addEventListener('submit', e=>{
   e.preventDefault(); const form=e.target;
   if(form.id==='game-form'){
     const fd=new FormData(form);const name=String(fd.get('name')||'').trim();const min=Math.max(1,Number(fd.get('minPlayers'))||1);const max=Math.max(min,Number(fd.get('maxPlayers'))||min);const existing=form.dataset.id;
-    const g={id:existing||uid(),name,owner:String(fd.get('owner')||'').trim(),mode:fd.get('mode'),minPlayers:min,maxPlayers:max,minAge:Number(fd.get('minAge'))||null,duration:Number(fd.get('duration'))||null,supportsTeams:fd.get('supportsTeams')==='yes',genres:String(fd.get('genres')||'').split(',').map(x=>x.trim()).filter(Boolean),imageUrl:String(fd.get('imageUrl')||'').trim(),notes:String(fd.get('notes')||'').trim(),colors:existing?gameById(existing)?.colors:undefined,createdAt:existing?gameById(existing)?.createdAt:new Date().toISOString()};
+    let bggData={};try{bggData=JSON.parse(String(fd.get('bggData')||'{}'));}catch{}const g={id:existing||uid(),name,owner:String(fd.get('owner')||'').trim(),mode:fd.get('mode'),minPlayers:min,maxPlayers:max,minAge:Number(fd.get('minAge'))||null,duration:Number(fd.get('duration'))||null,supportsTeams:fd.get('supportsTeams')==='yes',genres:String(fd.get('genres')||'').split(',').map(x=>x.trim()).filter(Boolean),imageUrl:String(fd.get('imageUrl')||'').trim(),notes:String(fd.get('notes')||'').trim(),bggUrl:String(fd.get('bggUrl')||'').trim(),bggId:Number(fd.get('bggId'))||null,bggData,colors:existing?gameById(existing)?.colors:undefined,createdAt:existing?gameById(existing)?.createdAt:new Date().toISOString()};
     if(existing){data.games=data.games.map(x=>x.id===existing?g:x);}else{data.games.push(g);}saveData();closeModal();render();existing?toast('Juego actualizado.'):gooseToast('Nuevo juego en la bandada');
   }
   if(form.id==='player-form'){
@@ -832,3 +1239,72 @@ document.getElementById('header-add')?.addEventListener('click',newSessionForm);
 
 reconcileNicknameBoard();
 render();
+
+
+function isStandaloneApp() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true || appInstalled;
+}
+function supportsWebInstall() {
+  return typeof Navigator !== 'undefined' && typeof Navigator.prototype.install === 'function';
+}
+function updateInstallButton() {
+  const button = document.getElementById('header-install');
+  if (!button) return;
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  const isAndroid = /Android/i.test(ua);
+  button.hidden = isStandaloneApp() || !(supportsWebInstall() || deferredInstallPrompt || isAndroid || isIOS);
+}
+async function installLaOcapp() {
+  if (isStandaloneApp()) { toast('La Ocapp ya está instalada en este dispositivo.'); return; }
+  // Prefer the current Web Install API when the browser exposes it.
+  if (supportsWebInstall()) {
+    try {
+      await navigator.install();
+      appInstalled = true;
+      updateInstallButton();
+      toast('La Ocapp quedó instalada o abierta como aplicación.');
+    } catch (error) {
+      if (error?.name === 'AbortError') toast('La instalación fue cancelada. Podés intentarlo nuevamente.');
+      else { console.error('Web Install API:', error); toast('El navegador no pudo iniciar la instalación. Probá desde su menú.'); }
+    }
+    return;
+  }
+  if (deferredInstallPrompt) {
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice.outcome === 'accepted') toast('La Ocapp se está instalando.');
+      else toast('La instalación fue cancelada.');
+    } catch (error) {
+      console.error('beforeinstallprompt:', error);
+      toast('No se pudo abrir el diálogo de instalación.');
+    }
+    updateInstallButton();
+    return;
+  }
+  const ua = navigator.userAgent || '';
+  const ios = /iPad|iPhone|iPod/.test(ua);
+  const android = /Android/i.test(ua);
+  const instructions = ios
+    ? '<ol><li>Abrí el menú <strong>Compartir</strong> de Safari.</li><li>Elegí <strong>Agregar a pantalla de inicio</strong>.</li><li>Confirmá con <strong>Agregar</strong>.</li></ol>'
+    : '<ol><li>Abrí el menú <strong>⋮</strong> de Chrome.</li><li>Elegí <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.</li><li>Confirmá la instalación.</li></ol>';
+  const platformNote = android ? 'Chrome mostrará esta opción cuando el sitio cumpla sus criterios de instalación.' : 'La disponibilidad depende del navegador y del sistema operativo.';
+  openModal('INSTALAR LA OCAPP', 'La aplicación quedará disponible desde la pantalla de inicio.', `<div class="install-instructions"><div class="install-mark">🪿</div><p>${platformNote}</p>${instructions}<p class="form-hint">La instalación requiere HTTPS y un manifiesto válido. El navegador siempre solicita tu confirmación.</p></div><div class="modal-actions"><button class="btn primary" data-action="close-modal">ENTENDIDO</button></div>`);
+}
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  updateInstallButton();
+});
+window.addEventListener('appinstalled', () => {
+  appInstalled = true;
+  deferredInstallPrompt = null;
+  updateInstallButton();
+  toast('La Ocapp quedó instalada.');
+});
+
+initializeCloud();
+updateInstallButton();

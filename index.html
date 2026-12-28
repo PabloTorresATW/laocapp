@@ -4,9 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0A0A0A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="La Ocapp" />
   <meta name="description" content="La Ocapp: ludoteca, cronómetro, resultados y estadísticas de tu grupo." />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/ocapp-icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/ocapp-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&display=swap" rel="stylesheet">
@@ -37,7 +41,7 @@
     <main class="main-content">
       <header class="mobile-header">
         <a class="brand compact" href="#inicio"><span class="brand-mark">🪿</span><strong>LA OCAPP</strong></a>
-        <button class="avatar-button" id="header-add" aria-label="Iniciar nueva partida"><span>＋</span><small>NUEVA PARTIDA</small></button>
+        <div class="mobile-header-actions"><button class="header-install" id="header-install" data-action="install-app" aria-label="Instalar La Ocapp" hidden><span>↓</span><small>INSTALAR</small></button><button class="avatar-button" id="header-add" aria-label="Iniciar nueva partida"><span>＋</span><small>NUEVA PARTIDA</small></button></div>
       </header>
       <div class="page-wrap">
         <div id="app" aria-live="polite"></div>
@@ -56,6 +60,7 @@
 
   <div id="modal-root"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
