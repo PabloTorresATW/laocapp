@@ -2,7 +2,7 @@
 const STORAGE_KEY = 'la-ocapp-data-v1';
 // Supabase browser configuration. Publishable keys are designed to be public;
 // never place an sb_secret_* or service_role key in this file.
-const SUPABASE_PROJECT_URL = 'PEGAR_PROJECT_URL_AQUI'; // Example: https://abcdefghijk.supabase.co
+const SUPABASE_PROJECT_URL = 'https://tbytfgkyrqyftgefvbyn.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_p_dntyYmjttn0Fq0XvDfag_KTH_iajo';
 const SUPABASE_GROUP_KEY = 'la-ocapp-supabase-group-v1';
 const SUPABASE_CONFLICT_KEY = 'la-ocapp-cloud-conflict-backup-v1';
@@ -437,7 +437,7 @@ async function signUpCloud() {
   if (!email || !password || password.length < 8) { toast('Indicá un correo y una contraseña de al menos 8 caracteres.'); return; }
   const { data: result, error } = await supabaseClient.auth.signUp({ email, password });
   if (error) throw error;
-  supabaseUser = result.user || null;
+  supabaseUser = result.session?.user || null;
   if (!result.session) toast('Cuenta creada. Revisá el correo para confirmar y después iniciá sesión.');
   else { await initializeUserGroups(); toast('Cuenta creada.'); }
   render();
@@ -504,7 +504,7 @@ function updateCloudBadge() {
 }
 function renderCloudSettings() {
   const config = readSupabaseConfig();
-  if (!config) return `<section class="setting-card cloud-setup-card"><h3>LA LUDOTECA COMPARTIDA</h3><p>La clave publishable ya está incorporada en el código. Falta completar <strong>SUPABASE_PROJECT_URL</strong> en app.js con la URL del proyecto Supabase. Hasta entonces, podés seguir creando y editando juegos: se guardarán en este dispositivo.</p><p class="form-hint">La URL se encuentra en Supabase → Connect → Project URL. No hace falta pegar ninguna clave secreta.</p></section>`;
+  if (!config) return `<section class="setting-card cloud-setup-card"><h3>LA LUDOTECA COMPARTIDA</h3><p>La configuración de conexión no pudo validarse. La ludoteca local sigue disponible, pero la sincronización no está activa.</p><p class="form-hint">Revisá las constantes SUPABASE_PROJECT_URL y SUPABASE_PUBLISHABLE_KEY en app.js. Nunca introduzcas una clave secreta en el navegador.</p></section>`;
   const authMarkup = !supabaseUser ? `<section class="setting-card"><h3>ACCESO DEL GRUPO</h3><p>Cada amigo tendrá su propio acceso. El nombre del jugador en las partidas sigue siendo un registro del grupo, no una cuenta.</p><div class="form-field"><label for="cloud-email">CORREO ELECTRÓNICO</label><input id="cloud-email" type="email" autocomplete="email" placeholder="vos@ejemplo.com"></div><div class="form-field"><label for="cloud-password">CONTRASEÑA</label><input id="cloud-password" type="password" minlength="8" autocomplete="current-password" placeholder="Mínimo 8 caracteres"></div><div class="cloud-actions"><button class="btn primary" data-action="cloud-sign-in">INICIAR SESIÓN</button><button class="btn" data-action="cloud-sign-up">CREAR CUENTA</button></div></section>` : `<section class="setting-card"><h3>SESIÓN</h3><p>Autenticado como <strong>${esc(supabaseUser.email || 'usuario')}</strong>.</p><button class="btn" data-action="cloud-sign-out">CERRAR SESIÓN</button></section>`;
   const groupMarkup = !supabaseUser ? '' : supabaseGroupId ? `<section class="setting-card cloud-group-card"><h3>${esc(supabaseGroupName || 'LUDOTECA COMPARTIDA')}</h3><p id="cloud-connection-status">${cloudConflict?'CONFLICTO PENDIENTE':`SINCRONIZADO · REV. ${cloudRevision}`}</p><div class="cloud-actions"><button class="btn" data-action="cloud-sync-now">SINCRONIZAR AHORA</button>${supabaseInviteCode?`<button class="btn primary" data-action="cloud-copy-invite">COPIAR INVITACIÓN · ${esc(supabaseInviteCode)}</button>`:''}</div>${cloudConflict?`<p class="form-hint">Tus cambios locales están guardados en una copia separada. Descargala antes de recargar la versión compartida.</p><div class="cloud-actions"><button class="btn" data-action="cloud-download-conflict">DESCARGAR CAMBIOS LOCALES</button><button class="btn primary" data-action="cloud-reload">RECARGAR DATOS COMPARTIDOS</button></div>`:`<p class="form-hint">Compartí el código de invitación con tus amigos. Los cambios se sincronizan automáticamente; si dos personas editan al mismo tiempo, la app evita sobrescribir silenciosamente el trabajo de la otra.</p>`}</section>` : `<section class="setting-card cloud-group-card"><h3>CONSTITUIR LA MESA</h3><p>Creá una nueva ludoteca compartida con los datos que ya guardaste en este navegador, o incorporate con un código que te haya enviado otro integrante.</p><div class="form-field"><label for="cloud-group-name">NOMBRE DEL GRUPO</label><input id="cloud-group-name" maxlength="70" value="La ludoteca" placeholder="Ej. Los jueves de mesa"></div><button class="btn primary" data-action="cloud-create-group">CREAR LUDOTECA Y SUBIR MIS DATOS</button><div class="divider"></div><div class="form-field"><label for="cloud-join-code">CÓDIGO DE INVITACIÓN</label><input id="cloud-join-code" maxlength="16" placeholder="ABC123XYZ9" autocomplete="off"></div><button class="btn" data-action="cloud-join-group">UNIRME A UNA LUDOTECA</button></section>`;
   return `<section class="setting-card cloud-config-card"><h3>PROYECTO SUPABASE</h3><p>Conectado mediante configuración de código a <strong>${esc(config.url)}</strong>. La clave publishable se incluye en app.js.</p></section>${authMarkup}${groupMarkup}`;

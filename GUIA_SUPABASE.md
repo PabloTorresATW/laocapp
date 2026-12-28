@@ -1,10 +1,10 @@
-# LA OCAPP — Configuración de Supabase (0.7.0)
+# LA OCAPP — Configuración de Supabase (0.7.1)
 
 Esta guía conecta una ludoteca compartida entre amigos. Cada persona usa su propia cuenta; todos pertenecen a un grupo común.
 
 ## 1. Crear proyecto y preparar la base de datos
 
-1. Abrí [Supabase Dashboard](https://supabase.com/dashboard) y creá un proyecto.
+1. Abrí [Supabase Dashboard](https://supabase.com/dashboard) y seleccioná el proyecto existente de La Ocapp (`tbytfgkyrqyftgefvbyn`).
 2. Abrí **SQL Editor → New query**.
 3. Copiá y ejecutá el contenido completo de `SUPABASE_SCHEMA.sql`.
 4. El script crea las tablas `groups`, `group_members` y `group_state`, funciones RPC, políticas RLS y la publicación Realtime.
@@ -17,17 +17,9 @@ Esta guía conecta una ludoteca compartida entre amigos. Cada persona usa su pro
 4. Configurá **Site URL** con la dirección real de GitHub Pages, por ejemplo `https://TU-USUARIO.github.io/la-ocapp/`.
 5. Agregá exactamente la misma URL a **Redirect URLs**.
 
-## 3. Incorporar el Project URL al código
+## 3. Configuración del proyecto incorporada
 
-La Publishable key del proyecto ya está incorporada en `app.js`. No hay formulario para ingresar claves dentro de la aplicación.
-
-1. En Supabase, abrí **Connect** o **Project Settings → API Keys**.
-2. Copiá el **Project URL**. Tiene este formato: `https://abcdefghijk.supabase.co`.
-3. Abrí `app.js` en el repositorio.
-4. Buscá esta línea: `const SUPABASE_PROJECT_URL = 'PEGAR_PROJECT_URL_AQUI';`.
-5. Reemplazá únicamente `PEGAR_PROJECT_URL_AQUI` por el Project URL real, conservando las comillas.
-6. No modifiques la constante `SUPABASE_PUBLISHABLE_KEY` salvo que hayas rotado la clave pública del proyecto.
-7. Guardá y publicá los cambios en GitHub Pages.
+El Project URL y la Publishable key facilitados para este proyecto ya están incorporados en `app.js`. El proyecto configurado es `https://tbytfgkyrqyftgefvbyn.supabase.co`. No hace falta introducirlos en la interfaz ni editar las constantes.
 
 **Seguridad:** la Publishable key puede exponerse en el navegador. Una Secret key (`sb_secret_…`) o `service_role` nunca debe incluirse en JavaScript público. RLS es la barrera de acceso a los datos; no desactives las políticas incluidas en el SQL.
 
