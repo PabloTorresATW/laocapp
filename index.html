@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#233f36" />
+  <meta name="description" content="La Ocapp: la ludoteca y el historial de partidas de tu grupo." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/ocapp-icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>La Ocapp — De partida en partida</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#inicio" aria-label="La Ocapp, inicio">
+        <span class="brand-mark" aria-hidden="true">🪿</span>
+        <span><strong>La Ocapp</strong><small>De partida en partida</small></span>
+      </a>
+      <nav class="side-nav" aria-label="Navegación principal">
+        <button class="nav-item active" data-view="inicio"><span class="nav-icon">⌂</span> Inicio</button>
+        <button class="nav-item" data-view="ludoteca"><span class="nav-icon">▤</span> Ludoteca</button>
+        <button class="nav-item" data-view="jugadores"><span class="nav-icon">♙</span> Jugadores</button>
+        <button class="nav-item" data-view="historial"><span class="nav-icon">◷</span> Historial</button>
+        <button class="nav-item" data-view="estadisticas"><span class="nav-icon">▥</span> Estadísticas</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note"><span class="note-icon">✦</span><p>Una partida más nunca está de más.</p></div>
+        <button class="nav-item" data-view="ajustes"><span class="nav-icon">⚙</span> Datos y ajustes</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="mobile-header">
+        <a class="brand compact" href="#inicio"><span class="brand-mark">🪿</span><strong>La Ocapp</strong></a>
+        <button class="avatar-button" id="header-add" aria-label="Añadir partida">＋</button>
+      </header>
+      <div class="page-wrap">
+        <div id="app" aria-live="polite"></div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Navegación móvil">
+    <button class="bottom-item active" data-view="inicio"><span>⌂</span><small>Inicio</small></button>
+    <button class="bottom-item" data-view="ludoteca"><span>▤</span><small>Juegos</small></button>
+    <button class="bottom-add" id="bottom-add" aria-label="Registrar partida">＋</button>
+    <button class="bottom-item" data-view="historial"><span>◷</span><small>Partidas</small></button>
+    <button class="bottom-item" data-view="estadisticas"><span>▥</span><small>Stats</small></button>
+  </nav>
+
+  <div id="modal-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
