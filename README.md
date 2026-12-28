@@ -1,31 +1,50 @@
-# La Ocapp — MVP 0.2
+# LA OCAPP — MVP 0.4 · ART DÉCO
 
-Aplicación web móvil para llevar la ludoteca, registrar partidas y medir el rendimiento del grupo. Desarrollada en HTML, CSS y JavaScript puro: **no requiere Python, Node.js, npm ni compilación**.
+Aplicación web móvil para administrar la ludoteca del grupo, registrar partidas, consultar estadísticas y conceder títulos humorísticos. Está desarrollada en HTML, CSS y JavaScript puro: **no requiere Python, Node.js, npm ni compilación**.
 
-## Novedades de la versión 0.2
+## Novedades de la versión 0.4
 
-- Identidad visual oscura inspirada en la paleta adjunta: `#181A2F`, `#242E49`, `#37415C`, `#FDAA81`, `#B4182D` y `#54162B`.
-- Tipografía del sistema con preferencia por Segoe UI, sin dependencias de Google Fonts.
-- Textos más competitivos y directos. Los comentarios de partida incluyen sugerencias de revancha, jugadas, equipos y brindis.
-- Modal de nueva partida rediseñado con cronómetro: iniciar, pausar, reanudar y finalizar.
-- Opción para registrar una partida sin temporizador; en ese caso la duración queda explícitamente sin registrar.
-- El cronómetro utiliza marcas de tiempo, por lo que sigue calculando correctamente si el navegador pasa a segundo plano.
-- Historial en tarjetas verticales responsive: juego, fecha, participantes, resultado, duración y comentario sin tabla horizontal.
-- Apodos automáticos derivados de las estadísticas: por ejemplo, `El Perdedor`, `El Cooperador`, `El Verdugo`, `El Infaltable`, `El Reincidente` y otros. Se recalculan al cambiar el historial.
-- Animaciones de ocas al añadir un juego o registrar una partida; animaciones de interfaz con respeto a `prefers-reduced-motion`.
-- Tema e icono PWA actualizados; caché del service worker incrementada para forzar la descarga de los nuevos archivos.
+- Nueva dirección visual Art Déco, con negro, carbón, verde profundo, oro y marrón: `#0A0A0A`, `#1E1F28`, `#244030`, `#BF9546` y `#734820`.
+- Bodoni Moda en titulares y encabezados, siempre en mayúsculas y peso regular. Segoe UI se conserva para el texto de lectura y los controles.
+- Composición geométrica de líneas, marcos y separadores; modales y tarjetas con esquinas rectas.
+- Banco rotativo de citas de cultura pop, deporte, videojuegos y autores clásicos. Las citas se alternan al cambiar de pantalla y cada vez que se abre un modal; incluyen enlaces a la fuente o referencia consultable.
+- Nueva sección **Apodos y distinciones**, con 21 títulos. Las distinciones de trayectoria se conservan al alcanzarlas; los títulos disputables cambian de titular cuando otra persona supera la marca estadística. Los empates conservan al titular actual.
+- Nuevas distinciones por biblioteca aportada, variedad de juegos, rachas de derrotas y empates, además de las ya existentes por partidas, victorias, cooperación y tiempo registrado.
+- Selector de opciones propio de La Ocapp para los campos desplegables, con navegación por teclado. Los controles nativos quedan ocultos como soporte del valor de formulario.
+- Modal de nueva partida con cronómetro opcional, controles de iniciar, pausar, reanudar y finalizar; se eliminan las sugerencias de comentarios.
+- Historial vertical, sin tabla horizontal ni desplazamiento lateral.
+- Animaciones de ocas al incorporar juegos y guardar partidas, con respeto por `prefers-reduced-motion`.
+- Caché PWA renovada para evitar que el navegador conserve los archivos de una versión anterior.
 
 ## Funcionalidades incluidas
 
 - Catálogo de juegos: alta, edición, búsqueda, filtros, etiquetas, propietario, número de jugadores, modalidad, equipos, edad, duración estimada, imagen por URL y notas.
-- Jugadores: alta, edición, perfiles, estadísticas y apodos automáticos.
-- Partidas: fecha, juego, participantes, cronómetro opcional, resultado individual/grupal/por equipos, y comentario.
-- Historial de partidas en formato vertical para pantallas pequeñas.
+- Jugadores: alta, edición, perfiles, estadísticas y títulos personales.
+- Partidas: fecha, juego, participantes, cronómetro opcional, resultado individual/grupal/por equipos y comentario libre.
+- Historial de partidas en tarjetas verticales responsive.
 - Sorteo aleatorio.
 - Recomendaciones por cantidad de jugadores, modalidad, duración y frecuencia de uso.
 - Estadísticas generales y rankings.
+- Sistema de distinciones permanentes y títulos disputables, con historial de cambios de titularidad.
 - Importación/exportación de respaldo JSON.
 - PWA instalable y caché básica para abrir la interfaz sin conexión.
+
+## Sistema de apodos
+
+La sección **Apodos** presenta todos los títulos disponibles, su requisito, titular actual y aspirantes. Hay dos clases:
+
+- **Distinciones de trayectoria:** se incorporan al expediente personal cuando se alcanza el requisito y no se pierden si luego cambia la estadística.
+- **Títulos disputables:** pertenecen a quien lidera la estadística correspondiente. Para obtener uno que ya tiene otra persona hay que superar su marca; un empate no lo transfiere.
+
+`EL ANFITRIÓN` y `EL COLECCIONISTA` utilizan el campo **Biblioteca / propietario** de cada juego. Para que cuenten, escribí el nombre del jugador exactamente como figura en el registro de jugadores.
+
+La titularidad se recalcula cuando se guarda una partida o se guarda otro cambio. El libro de traspasos registra las sucesiones.
+
+## Citas
+
+Las citas rotan en las cabeceras de las secciones y en los modales. La frase de **Nueva partida** cambia cada vez que abrís ese modal. El enlace `FUENTE` permite consultar la referencia asociada. Algunas citas se presentan traducidas al español para mantener un solo idioma en la interfaz.
+
+Bodoni Moda se carga desde Google Fonts cuando hay conexión. Si no puede descargarse, el navegador utiliza Bodoni/Georgia como alternativa. El cuerpo de texto utiliza Segoe UI o una fuente de sistema equivalente.
 
 ## Publicar gratis con GitHub Pages
 
@@ -39,7 +58,7 @@ Aplicación web móvil para llevar la ludoteca, registrar partidas y medir el re
 8. Seleccioná la rama `main` y la carpeta `/(root)`, y guardá.
 9. GitHub mostrará la dirección pública cuando termine el despliegue.
 
-Cada actualización que subas a `main` se publicará automáticamente.
+Cada actualización que subas a `main` se publicará automáticamente. Para reemplazar una versión, subí los archivos del proyecto nuevo sobre los anteriores, conservando la carpeta `assets`.
 
 ## Probar sin instalar herramientas
 
@@ -48,19 +67,21 @@ Cada actualización que subas a `main` se publicará automáticamente.
 
 ## Datos y privacidad en esta versión
 
-La información continúa guardándose en `localStorage` del navegador. Por eso, cada dispositivo tiene sus propios datos y todavía no existe sincronización automática entre teléfonos. Usá **Datos y ajustes → Descargar respaldo** para guardar una copia JSON.
+La información continúa guardándose en `localStorage` del navegador. Por eso, cada dispositivo tiene sus propios datos y todavía no existe sincronización automática entre teléfonos. Usá **Datos y ajustes → Descargar respaldo** para guardar una copia JSON antes de actualizar o cambiar de dispositivo.
+
+Esta versión conserva la clave de almacenamiento local anterior (`la-ocapp-data-v1`) para que los datos que ya tengas en ese navegador se mantengan al publicar la actualización.
 
 GitHub Pages aloja los archivos de la web, pero no es una base de datos. Para compartir la misma ludoteca en todos los celulares, la siguiente etapa es conectar Supabase con autenticación y políticas RLS.
 
 ## Próxima etapa: sincronización con Supabase
 
-El archivo `SUPABASE_SCHEMA.sql` es un punto de partida e incluye duración en minutos, duración exacta en segundos y el indicador de uso del temporizador. Antes de conectar el frontend hay que definir cómo entrarán los integrantes del grupo y aplicar políticas RLS. Nunca debe colocarse una clave `secret` o `service_role` en HTML o JavaScript.
+El archivo `SUPABASE_SCHEMA.sql` es un punto de partida e incluye los datos de partidas y duración. Antes de conectar el frontend hay que definir cómo entrarán los integrantes del grupo y aplicar políticas RLS. Nunca debe colocarse una clave `secret` o `service_role` en HTML o JavaScript.
 
 ## Estructura
 
 - `index.html`: punto de entrada.
-- `styles.css`: diseño responsive y paleta.
-- `app.js`: vistas, lógica, temporizador y persistencia local.
+- `styles.css`: diseño responsive y dirección visual Art Déco.
+- `app.js`: vistas, lógica, cronómetro, citas, títulos y persistencia local.
 - `manifest.webmanifest`: configuración PWA.
 - `sw.js`: service worker y caché.
 - `assets/ocapp-icon.svg`: icono.

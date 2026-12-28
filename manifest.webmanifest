@@ -1,11 +1,11 @@
 {
   "name": "La Ocapp",
   "short_name": "La Ocapp",
-  "description": "La ludoteca, el cronómetro y las estadísticas de tu grupo.",
+  "description": "Ludoteca compartida, actas, citas y distinciones de La Ocapp.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#181A2F",
-  "theme_color": "#181A2F",
+  "background_color": "#0A0A0A",
+  "theme_color": "#0A0A0A",
   "icons": [
     {
       "src": "assets/ocapp-icon.svg",

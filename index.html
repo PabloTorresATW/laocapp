@@ -3,36 +3,40 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#181A2F" />
+  <meta name="theme-color" content="#0A0A0A" />
   <meta name="description" content="La Ocapp: ludoteca, cronómetro, resultados y estadísticas de tu grupo." />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/ocapp-icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
-  <title>La Ocapp — Se juega. Se compite. Se registra.</title>
+  <title>LA OCAPP — Archivo de la mesa</title>
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#inicio" aria-label="La Ocapp, inicio">
         <span class="brand-mark" aria-hidden="true">🪿</span>
-        <span><strong>La Ocapp</strong><small>De partida en partida</small></span>
+        <span><strong>LA OCAPP</strong><small>ARCHIVO DE LA MESA</small></span>
       </a>
       <nav class="side-nav" aria-label="Navegación principal">
         <button class="nav-item active" data-view="inicio"><span class="nav-icon">⌂</span> Inicio</button>
         <button class="nav-item" data-view="ludoteca"><span class="nav-icon">▤</span> Ludoteca</button>
         <button class="nav-item" data-view="jugadores"><span class="nav-icon">♙</span> Jugadores</button>
+        <button class="nav-item" data-view="apodos"><span class="nav-icon">♜</span> Apodos</button>
         <button class="nav-item" data-view="historial"><span class="nav-icon">◷</span> Historial</button>
         <button class="nav-item" data-view="estadisticas"><span class="nav-icon">▥</span> Estadísticas</button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="sidebar-note"><span class="note-icon">✦</span><p>Una partida más nunca está de más.</p></div>
+        <div class="sidebar-note"><span class="note-icon">✦</span><p>EL AZAR FAVORECE A LA MESA PREPARADA.</p></div>
         <button class="nav-item" data-view="ajustes"><span class="nav-icon">⚙</span> Datos y ajustes</button>
       </div>
     </aside>
 
     <main class="main-content">
       <header class="mobile-header">
-        <a class="brand compact" href="#inicio"><span class="brand-mark">🪿</span><strong>La Ocapp</strong></a>
+        <a class="brand compact" href="#inicio"><span class="brand-mark">🪿</span><strong>LA OCAPP</strong></a>
         <button class="avatar-button" id="header-add" aria-label="Añadir partida">＋</button>
       </header>
       <div class="page-wrap">
@@ -45,6 +49,8 @@
     <button class="bottom-item active" data-view="inicio"><span>⌂</span><small>Inicio</small></button>
     <button class="bottom-item" data-view="ludoteca"><span>▤</span><small>Juegos</small></button>
     <button class="bottom-add" id="bottom-add" aria-label="Registrar partida">＋</button>
+    <button class="bottom-item" data-view="jugadores"><span>♙</span><small>Jugadores</small></button>
+    <button class="bottom-item" data-view="apodos"><span>♜</span><small>Apodos</small></button>
     <button class="bottom-item" data-view="historial"><span>◷</span><small>Partidas</small></button>
     <button class="bottom-item" data-view="estadisticas"><span>▥</span><small>Stats</small></button>
   </nav>
