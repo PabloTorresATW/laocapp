@@ -1,6 +1,6 @@
 /* La Ocapp — MVP local-first. Backend compartido: siguiente iteración con Supabase. */
 const STORAGE_KEY = 'la-ocapp-data-v1';
-const emptyData = () => ({ games: [], players: [], sessions: [], nicknameAchievements: {}, nicknameBoard: { holders: {}, history: [] }, createdAt: new Date().toISOString() });
+const emptyData = () => ({ games: [], players: [], teams: [], sessions: [], nicknameAchievements: {}, nicknameBoard: { holders: {}, history: [] }, createdAt: new Date().toISOString() });
 let data = loadData();
 let currentView = 'inicio';
 let recommendation = null;
@@ -38,7 +38,85 @@ const OCAPP_QUOTES = [
   {id:'lebron',text:'Primero pienso en el equipo. Eso permite que triunfemos todos.',by:'LeBron James',work:'Entrevista con 60 Minutes (2008)',url:'https://www.cbsnews.com/news/the-incredible-drive-of-lebron-james/',tone:'team'},
   {id:'billie',text:'Los campeones siguen jugando hasta que lo consiguen.',by:'Billie Jean King',work:'Cita sobre perseverancia',url:'https://www.usopen.org/en_US/news/articles/2023-08-15/champions_of_equality_just_keep_playing.html',tone:'competition'},
   {id:'aristotle',text:'El todo es más que la suma de sus partes.',by:'Aristóteles',work:'Metafísica',url:'https://classics.mit.edu/Aristotle/metaphysics.html',tone:'team'},
-  {id:'shakespeare',text:'La obra es el asunto.',by:'William Shakespeare',work:'Hamlet · acto II, escena 2',url:'https://www.folger.edu/explore/shakespeares-works/hamlet/read/3/2/',tone:'game'}
+  {id:'shakespeare',text:'La obra es el asunto.',by:'William Shakespeare',work:'Hamlet · acto II, escena 2',url:'https://www.folger.edu/explore/shakespeares-works/hamlet/read/3/2/',tone:'game'},
+  {id:'ted-goldfish',text:'Sé un pez dorado.',by:'Ted Lasso',work:'Ted Lasso · temporada 1',url:'https://www.l-ten.org/Web/Web/News---Insights/focus-articles/Life-and-Leadership-Lessons-from-Ted-Lasso.aspx',tone:'resilience'},
+  {id:'doctor-stories',text:'Todos somos historias al final. Haz que la tuya sea buena.',by:'El Undécimo Doctor',work:'Doctor Who · “The Big Bang” (2010)',url:'https://www.doctorwho.tv/stories',tone:'general'},
+  {id:'stitch-left-behind',text:'Nadie se queda atrás.',by:'Stitch',work:'Lilo & Stitch (2002)',url:'https://news.disney.com/stitch-quotes',tone:'team'},
+  {id:'nani-change',text:'A veces los cambios son para mejor.',by:'Nani Pelekai',work:'Lilo & Stitch (2002)',url:'https://www.disneylatino.com/novedades/las-7-frases-de-lilo-y-stitch-que-quedaron-en-tu-memoria',tone:'resilience'},
+  {id:'bing-bong-moon',text:'Llévala a la luna por mí.',by:'Bing Bong',work:'Intensa-Mente / Inside Out (2015)',url:'https://www.youtube.com/watch?v=_cvMjCNFeMU',tone:'team'},
+  {id:'gusteau-cook',text:'Cualquiera puede cocinar; solo los valientes pueden ser grandes.',by:'Chef Gusteau',work:'Ratatouille (2007)',url:'https://news.disney.com/disney-pixar-quotes-to-inspire-your-day',tone:'game'},
+  {id:'rafiki-past',text:'El pasado puede doler; también puede enseñarnos.',by:'Rafiki',work:'El rey león (1994)',url:'https://news.disney.com/the-most-important-quotes-from-the-lion-king-according-to-you',tone:'resilience'},
+  {id:'mufasa-remember',text:'Recuerda quién eres.',by:'Mufasa',work:'El rey león (1994)',url:'https://news.disney.com/the-most-important-quotes-from-the-lion-king-according-to-you',tone:'general'},
+  {id:'obiwan-force',text:'La Fuerza estará contigo. Siempre.',by:'Obi-Wan Kenobi',work:'Star Wars: Una nueva esperanza (1977)',url:'https://www.starwars.com/databank/obi-wan-kenobi',tone:'team'},
+  {id:'han-odds',text:'Nunca me digas las probabilidades.',by:'Han Solo',work:'Star Wars: El Imperio contraataca (1980)',url:'https://www.starwars.com/news/a-back-to-school-guide-for-padawans',tone:'competition'},
+  {id:'armorer-way',text:'Este es el camino.',by:'La Armera',work:'The Mandalorian · temporada 1 (2019)',url:'https://www.starwars.com/news/20-favorite-quotes-the-mandalorian-season-one',tone:'team'},
+  {id:'cap-all-day',text:'Puedo hacer esto todo el día.',by:'Capitán América',work:'Avengers: Endgame (2019)',url:'https://www.youtube.com/watch?v=sfsMq3DWZHg',tone:'resilience'},
+  {id:'groot-we',text:'Somos Groot.',by:'Groot',work:'Guardianes de la Galaxia (2014)',url:'https://www.youtube.com/watch?v=7qzNzwRa0l4',tone:'team'},
+  {id:'spider-responsibility',text:'Un gran poder conlleva una gran responsabilidad.',by:'Spider-Man',work:'Amazing Fantasy #15 (1962)',url:'https://share.marvel.com/comics/discover/2521/10-issues-for-new-spider-man-readers',tone:'general'},
+  {id:'iroh-place',text:'La vida sucede dondequiera que estés.',by:'Tío Iroh',work:'Avatar: La leyenda de Aang · “City of Walls and Secrets” (2006)',url:'https://www.magicalquote.com/seriesquotes/life-happens-wherever-you-are-whether-you-make-it-or-not/',tone:'general'},
+  {id:'iroh-pride',text:'El orgullo no es lo opuesto a la vergüenza; es su origen.',by:'Tío Iroh',work:'Avatar: La leyenda de Aang · “Bitter Work” (2006)',url:'https://www.magicalquote.com/seriesquotes/pride-is-not-the-opposite-of-shame-but-its-source/',tone:'general'},
+  {id:'eleven-trust',text:'Los amigos no mienten.',by:'Once / Eleven',work:'Stranger Things (2016)',url:'https://www.youtube.com/watch?v=sypLZsHqFL8',tone:'team'},
+  {id:'oogway-gift',text:'El ayer es historia; mañana, un misterio; hoy, un regalo.',by:'Maestro Oogway',work:'Kung Fu Panda (2008)',url:'https://www.magicalquote.com/moviequotes/quit-dont-quit-noodles-dont-noodles/',tone:'general'},
+  {id:'oogway-destiny',text:'Uno encuentra su destino en el camino que toma para evitarlo.',by:'Maestro Oogway',work:'Kung Fu Panda (2008)',url:'https://en.wikiquote.org/wiki/Kung_Fu_Panda',tone:'general'},
+  {id:'tyrion-drink',text:'Bebo y sé cosas.',by:'Tyrion Lannister',work:'Juego de tronos · “Home” (2016)',url:'https://www.magicalquote.com/seriesquotes/thats-what-i-do-i-drink-and-i-know-things/',tone:'drink'},
+  {id:'aesop-oxen',text:'Unidos nos mantenemos; divididos caemos.',by:'Esopo',work:'Fábulas · “Los cuatro bueyes y el león”',url:'https://etc.usf.edu/lit2go/35/aesops-fables/392/the-four-oxen-and-the-lion/',tone:'team'},
+  {id:'marcus-swarm',text:'Lo que no es bueno para el enjambre tampoco lo es para la abeja.',by:'Marco Aurelio',work:'Meditaciones · libro VI, 54',url:'https://classics.mit.edu/Antoninus/meditations.6.six.html',tone:'team'},
+  {id:'lombardi-effort',text:'El compromiso individual con el esfuerzo colectivo hace funcionar a un equipo.',by:'Vince Lombardi',work:'Cita sobre trabajo en equipo',url:'https://vincelombardi.com/quotes/',tone:'team'},
+  {id:'wilde-stars',text:'Todos estamos en el fango, pero algunos miramos las estrellas.',by:'Oscar Wilde',work:'El abanico de Lady Windermere · acto III',url:'https://www.gutenberg.org/files/790/790-h/790-h',tone:'general'},
+  {id:'carroll-impossible',text:'A veces he creído hasta seis cosas imposibles antes del desayuno.',by:'Lewis Carroll',work:'A través del espejo · capítulo V',url:'https://www.alice-in-wonderland.net/resources/chapters-script/alice-in-wonderland-quotes/',tone:'game'},
+  {id:'dumas-musketeers',text:'Uno para todos y todos para uno.',by:'Alexandre Dumas',work:'Los tres mosqueteros (1844)',url:'https://www.gutenberg.org/ebooks/1257',tone:'team'},
+  {id:'donne-island',text:'Nadie es una isla.',by:'John Donne',work:'Meditación XVII · Devotions upon Emergent Occasions (1624)',url:'https://www.commonlit.org/texts/no-man-is-an-island/',tone:'team'},
+  {id:'emerson-friend',text:'La única manera de tener un amigo es serlo.',by:'Ralph Waldo Emerson',work:'Ensayo “Friendship”',url:'https://www.gutenberg.org/files/2944/2944-h/2944-h.htm',tone:'team'},
+  {id:'lao-journey',text:'Un viaje de mil millas comienza bajo tus pies.',by:'Lao-Tsé',work:'Tao Te Ching · capítulo 64 (traducción de Lin Yutang)',url:'https://www.dankalia.com/mind/dt/_ltrtr/00101/0010123.htm',tone:'resilience'},
+  {id:'doctor-libraries',text:'¿Queréis armas? Estamos en una biblioteca. ¡Libros! Las mejores armas del mundo.',by:'El Décimo Doctor',work:'Doctor Who · “Tooth and Claw”',url:'https://www.doctorwho.tv/news-and-features/doctor-who-quotes-to-live-by',tone:'game'},
+  {id:'doctor-love-hope',text:'El amor, en todas sus formas, es el arma más poderosa que tenemos.',by:'El Decimotercer Doctor',work:'Doctor Who · “Demons of the Punjab”',url:'https://www.doctorwho.tv/news-and-features/doctor-who-quotes-to-live-by',tone:'team'},
+  {id:'ted-football-life',text:'El fútbol es vida.',by:'Dani Rojas',work:'Ted Lasso · temporada 1 (2020)',url:'https://www.castingnetworks.com/news/my-casting-story-cristo-fernandez-on-ted-lasso/',tone:'game'},
+  {id:'mandalorian-spoken',text:'He hablado.',by:'Kuiil',work:'The Mandalorian (2019)',url:'https://www.starwars.com/news/20-favorite-quotes-the-mandalorian-season-one',tone:'general'},
+  {id:'lombardi-combined',text:'Los logros de una organización son el resultado del esfuerzo combinado de cada individuo.',by:'Vince Lombardi',work:'Citas sobre trabajo en equipo',url:'https://vincelombardi.com/quotes/',tone:'team'},
+  {id:'lombardi-work',text:'No hay sustituto para el trabajo.',by:'Vince Lombardi',work:'Citas sobre compromiso',url:'https://vincelombardi.com/quotes/',tone:'competition'},
+  {id:'lombardi-people',text:'Quienes trabajan juntos vencerán.',by:'Vince Lombardi',work:'Citas sobre trabajo en equipo',url:'https://vincelombardi.com/quotes/',tone:'team'},
+  {id:'ford-coming-together',text:'Reunirse es el comienzo; mantenerse unidos es progreso; trabajar juntos es éxito.',by:'Henry Ford',work:'Cita sobre cooperación',url:'https://www.education.ne.gov/nce/careerdevelopment/lesson-plans/self-awareness-lesson-plans//?id=1527710970mghnh&ndepdf=c30babe212&type=lessonplan',tone:'team'},
+  {id:'ford-forward',text:'Cuando todos avanzan juntos, el éxito llega por sí solo.',by:'Henry Ford',work:'Cita sobre trabajo en equipo',url:'https://www.unicef.org/montenegro/media/15451/file/My%20Values%20and%20Virtues%20%E2%80%93%20Development%20of%20Social%20and%20Emotional%20Skills.pdf',tone:'team'},
+  {id:'carnegie-team',text:'El trabajo en equipo permite alcanzar resultados extraordinarios.',by:'Andrew Carnegie',work:'Cita sobre trabajo en equipo',url:'https://www.unicef.org/montenegro/media/15451/file/My%20Values%20and%20Virtues%20%E2%80%93%20Development%20of%20Social%20and%20Emotional%20Skills.pdf',tone:'team'},
+  {id:'blanchard-smart',text:'Ninguno de nosotros es tan inteligente como todos nosotros.',by:'Ken Blanchard',work:'Cita sobre colaboración',url:'https://www.unicef.org/montenegro/media/15451/file/My%20Values%20and%20Virtues%20%E2%80%93%20Development%20of%20Social%20and%20Emotional%20Skills.pdf',tone:'team'},
+  {id:'jobs-team',text:'Las grandes cosas nunca las hace una sola persona: las hace un equipo.',by:'Steve Jobs',work:'Cita sobre colaboración',url:'https://www.unicef.org/montenegro/media/15451/file/My%20Values%20and%20Virtues%20%E2%80%93%20Development%20of%20Social%20and%20Emotional%20Skills.pdf',tone:'team'},
+  {id:'alcott-flints',text:'Hacen falta dos piedras para encender un fuego.',by:'Louisa May Alcott',work:'Cita sobre cooperación',url:'https://www.unicef.org/montenegro/media/15451/file/My%20Values%20and%20Virtues%20%E2%80%93%20Development%20of%20Social%20and%20Emotional%20Skills.pdf',tone:'team'},
+  {id:'ingersoll-rise',text:'Nos elevamos ayudando a los demás.',by:'Robert G. Ingersoll',work:'Cita sobre solidaridad',url:'https://www.unicef.org/montenegro/media/15451/file/My%20Values%20and%20Virtues%20%E2%80%93%20Development%20of%20Social%20and%20Emotional%20Skills.pdf',tone:'team'},
+  {id:'booker-lift',text:'Si querés elevarte, ayudá a elevar a alguien más.',by:'Booker T. Washington',work:'Cita sobre cooperación',url:'https://www.unicef.org/montenegro/media/15451/file/My%20Values%20and%20Virtues%20%E2%80%93%20Development%20of%20Social%20and%20Emotional%20Skills.pdf',tone:'team'},
+  {id:'mead-small-group',text:'Nunca dudes de que un pequeño grupo comprometido puede cambiar el mundo.',by:'Margaret Mead',work:'Cita sobre acción colectiva',url:'https://www.unicef.org/montenegro/media/15451/file/My%20Values%20and%20Virtues%20%E2%80%93%20Development%20of%20Social%20and%20Emotional%20Skills.pdf',tone:'team'},
+  {id:'ford-work-success',text:'Trabajar juntos es éxito.',by:'Henry Ford',work:'Cita sobre cooperación',url:'https://www.education.ne.gov/nce/careerdevelopment/lesson-plans/self-awareness-lesson-plans//?id=1527710970mghnh&ndepdf=c30babe212&type=lessonplan',tone:'team'},
+  {id:'donne-no-island',text:'Ningún hombre es una isla, completo en sí mismo.',by:'John Donne',work:'Meditación XVII · Devotions upon Emergent Occasions (1624)',url:'https://www.commonlit.org/texts/no-man-is-an-island/',tone:'team'},
+  {id:'lombardi-winning-habit',text:'Ganar es un hábito.',by:'Vince Lombardi',work:'Citas sobre resultados',url:'https://vincelombardi.com/quotes/',tone:'competition'},
+  {id:'lombardi-down',text:'No importa si caés; importa si volvés a levantarte.',by:'Vince Lombardi',work:'Citas sobre compromiso',url:'https://vincelombardi.com/quotes/',tone:'resilience'},
+  {id:'lombardi-best',text:'Si no te conformás con menos que tu mejor versión, te sorprenderá lo que podés lograr.',by:'Vince Lombardi',work:'Citas sobre voluntad de ganar',url:'https://vincelombardi.com/quotes/',tone:'competition'},
+  {id:'lombardi-score',text:'Si no importa quién gana o pierde, ¿para qué llevan el marcador?',by:'Vince Lombardi',work:'Citas sobre competición',url:'https://vincelombardi.com/quotes/',tone:'competition'},
+  {id:'doctor-start',text:'De otro modo, nada llegaría a comenzar.',by:'El Undécimo Doctor',work:'Doctor Who · “A Christmas Carol”',url:'https://www.doctorwho.tv/news-and-features/doctor-who-quotes-to-live-by',tone:'general'},
+  {id:'doctor-hope',text:'El amor es una forma de esperanza.',by:'El Decimotercer Doctor',work:'Doctor Who · “Demons of the Punjab”',url:'https://www.doctorwho.tv/news-and-features/doctor-who-quotes-to-live-by',tone:'team'},
+  {id:'groot-team',text:'Somos Groot.',by:'Groot',work:'Guardianes de la Galaxia (2014)',url:'https://www.youtube.com/watch?v=7qzNzwRa0l4',tone:'team'},
+  {id:'ruby-sunday',text:'Es maravillosa y corriente, pero la quiero por eso.',by:'Ruby Sunday',work:'Doctor Who · “Empire of Death”',url:'https://www.doctorwho.tv/news-and-features/inspirational-and-memorable-quotes-from-the-doctors-friends',tone:'team'},
+  {id:'susan-travel',text:'¿No es mejor viajar con esperanza que llegar?',by:'Susan Foreman',work:'Doctor Who · “The Sensorites”',url:'https://www.doctorwho.tv/news-and-features/inspirational-and-memorable-quotes-from-the-doctors-friends',tone:'game'},
+  {id:'holt-better-world',text:'Cada vez que alguien dice quién es, el mundo se vuelve un lugar mejor y más interesante.',by:'Capitán Holt',work:'Brooklyn Nine-Nine · “Game Night” (2017)',url:'https://theninenine.com/quotes/episode/510/Game-Night/',tone:'team'},
+  {id:'dumbledore-unity',text:'Somos tan fuertes como nuestra unión y tan débiles como nuestra división.',by:'Albus Dumbledore',work:'Harry Potter y el cáliz de fuego · capítulo 37 (2000)',url:'https://www.harrypotter.com/features/the-most-enviable-friendships-in-harry-potter',tone:'team'},
+  {id:'iroh-humility',text:'La verdadera humildad es el único antídoto contra la vergüenza.',by:'Tío Iroh',work:'Avatar: La leyenda de Aang · “Bitter Work” (2006)',url:'https://jamerkel.com/story/23-awe-inspiring-quotes-avatar-last-airbender/',tone:'resilience'},
+  {id:'mace-peacekeepers',text:'Somos guardianes de la paz, no soldados.',by:'Mace Windu',work:'Star Wars: El ataque de los clones (2002)',url:'https://www.starwars.com/news/clones-at-20-star-wars-attack-of-the-clones-quotes',tone:'team'},
+  {id:'padme-mentors',text:'Los mentores ven nuestros defectos mejor que nosotros mismos; así es como crecemos.',by:'Padmé Amidala',work:'Star Wars: El ataque de los clones (2002)',url:'https://www.starwars.com/news/clones-at-20-star-wars-attack-of-the-clones-quotes',tone:'resilience'},
+  {id:'yoda-failure',text:'El fracaso es el mejor maestro.',by:'Yoda',work:'Star Wars: Episodio VIII · Los últimos Jedi (2017)',url:'https://www.starwars.com/news/from-a-certain-point-of-view-what-is-the-best-scene-in-star-wars-the-last-jedi',tone:'resilience'},
+  {id:'luke-wrong-words',text:'Impresionante. Cada palabra de esa frase estaba equivocada.',by:'Luke Skywalker',work:'Star Wars: Los últimos Jedi (2017)',url:'https://www.starwars.com/news/21-the-last-jedi-quotes-to-use-in-everyday-life',tone:'game'},
+  {id:'qui-gon-focus',text:'Tu enfoque determina tu realidad.',by:'Qui-Gon Jinn',work:'Star Wars: La amenaza fantasma (1999)',url:'https://www.starwars.com/news/15-star-wars-quotes-to-use-in-everyday-life',tone:'resilience'},
+  {id:'obiwan-no-luck',text:'En mi experiencia, la suerte no existe.',by:'Obi-Wan Kenobi',work:'Star Wars: Una nueva esperanza (1977)',url:'https://www.starwars.com/news/15-star-wars-quotes-to-use-in-everyday-life',tone:'game'},
+  {id:'leia-save-skins',text:'Alguien tiene que salvarnos el pellejo.',by:'Leia Organa',work:'Star Wars: Una nueva esperanza (1977)',url:'https://www.starwars.com/news/15-star-wars-quotes-to-use-in-everyday-life',tone:'team'},
+  {id:'ahsoka-force',text:'Soy una con la Fuerza y la Fuerza está conmigo.',by:'Ahsoka Tano',work:'Star Wars: The Clone Wars · “Shattered” (2020)',url:'https://www.starwars.com/news/the-clone-wars-rewatch-shattered',tone:'resilience'},
+  {id:'ron-whole-ass',text:'No hagas dos cosas a medias; hacé una entera.',by:'Ron Swanson',work:'Parks and Recreation · “Sweet Sixteen” (2012)',url:'https://www.youtube.com/watch?v=k6hZ9KdG1QU',tone:'game'},
+  {id:'serena-recover',text:'Un campeón se define por cómo se recupera cuando cae.',by:'Serena Williams',work:'Entrevista posterior al US Open (2012)',url:'https://www.asapsports.com/show_interview.php?id=82994',tone:'resilience'},
+  {id:'iago-good-wine',text:'El buen vino es una criatura familiar, si se usa bien.',by:'Iago',work:'William Shakespeare · Otelo, acto II, escena 3',url:'https://www.folger.edu/explore/shakespeares-works/othello/read/2/3/',tone:'drink'},
+  {id:'glados-cake',text:'La torta es una mentira.',by:'GLaDOS',work:'Portal (2007)',url:'https://en.wikiquote.org/wiki/Portal_(game)',tone:'game'},
+  {id:'master-chief-wake',text:'Despiértame cuando me necesites.',by:'Jefe Maestro',work:'Halo 3 (2007)',url:'https://www.halowaypoint.com/news/anniversary-angle-quips-quotes',tone:'team'},
+  {id:'dwight-team',text:'Y hacemos un gran equipo.',by:'Dwight Schrute',work:'The Office · “Office Olympics” (2005)',url:'https://www.theofficelines.com/quotes/scenes/s02e03-dwight-questions-details-of-living-arrangement/',tone:'team'},
+  {id:'gman-difference',text:'La persona indicada en el lugar equivocado puede marcar toda la diferencia.',by:'G-Man',work:'Half-Life 2 (2004)',url:'https://www.imdb.com/title/tt0374692/characters/nm0788587',tone:'general'},
+  {id:'boss-nass-friends',text:'Quizá podamos ser amigos.',by:'Boss Nass',work:'Star Wars: La amenaza fantasma (1999)',url:'https://www.starwars.com/news/star-wars-the-phantom-menace-quotes',tone:'team'},
+  {id:'jarjar-steady',text:'Calma. Calma.',by:'Jar Jar Binks',work:'Star Wars: La amenaza fantasma (1999)',url:'https://www.starwars.com/news/star-wars-the-phantom-menace-quotes',tone:'resilience'},
+  {id:'geralt-evil',text:'El mal es el mal. Menor, mayor, mediano: es lo mismo.',by:'Geralt de Rivia',work:'The Witcher · “The End’s Beginning” (2019)',url:'https://www.sparknotes.com/lit/the-last-wish/the-nature-of-evil/',tone:'general'},
+  {id:'ellie-endure',text:'Resiste y sobrevive.',by:'Ellie',work:'The Last of Us (2013)',url:'https://www.youtube.com/watch?v=08r8aSHtgu4',tone:'resilience'}
 ];
 
 const NICKNAME_TITLES = [
@@ -66,8 +144,32 @@ const NICKNAME_TITLES = [
 ];
 
 function loadData() {
-  try { const saved = localStorage.getItem(STORAGE_KEY); return saved ? { ...emptyData(), ...JSON.parse(saved) } : emptyData(); }
-  catch { return emptyData(); }
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    const loaded = saved ? { ...emptyData(), ...JSON.parse(saved) } : emptyData();
+    loaded.teams ||= [];
+    const needsTeamMigration = (loaded.sessions || []).some(session => session.outcome === 'team-win' && !session.winnerTeamId);
+    migrateLegacyTeamWins(loaded);
+    // Persist once so migrated historical team identifiers remain stable across reloads.
+    if (needsTeamMigration) localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+    return loaded;
+  } catch { return emptyData(); }
+}
+function migrateLegacyTeamWins(target) {
+  target.teams ||= [];
+  for (const session of target.sessions || []) {
+    if (session.outcome !== 'team-win' || session.winnerTeamId) continue;
+    const label = String(session.winnerLabel || 'Equipo histórico').trim();
+    const members = [...new Set(session.winnerPlayerIds || [])];
+    let team = target.teams.find(t => t.name.toLocaleLowerCase('es-AR') === label.toLocaleLowerCase('es-AR') && members.length === (t.memberIds || []).length && members.every(id => (t.memberIds || []).includes(id)));
+    if (!team) {
+      team = { id: uid(), name: label, emoji: session.winnerEmoji || '🏆', memberIds: members, historical: true, createdAt: session.createdAt || new Date().toISOString() };
+      target.teams.push(team);
+    }
+    session.winnerTeamId = team.id;
+    session.winnerEmoji ||= team.emoji;
+    session.winnerPlayerIds = members;
+  }
 }
 function saveData() { lastNicknameTransfers = reconcileNicknameBoard(); localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
 function uid() { return (crypto?.randomUUID?.() || `id-${Date.now()}-${Math.random().toString(16).slice(2)}`); }
@@ -76,6 +178,10 @@ function fmtDate(date) { if (!date) return 'Sin partidas'; const d = new Date(`$
 function dateInputToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function gameById(id) { return data.games.find(g => g.id === id); }
 function playerById(id) { return data.players.find(p => p.id === id); }
+function teamById(id) { return (data.teams || []).find(t => t.id === id); }
+function teamWins(id) { return data.sessions.filter(s => s.outcome === 'team-win' && s.winnerTeamId === id).length; }
+function gameTeamWins(game) { return sessionsForGame(game.id).filter(s => s.outcome === 'team-win').length; }
+function teamSessions(id) { const team = teamById(id); if (!team) return []; const members = team.memberIds || []; return data.sessions.filter(s => s.winnerTeamId === id || (members.length && members.every(memberId => (s.playerIds || []).includes(memberId)))); }
 function sessionsForGame(id) { return data.sessions.filter(s => s.gameId === id); }
 function gamesPlayedCount() { return data.sessions.length; }
 function gameWins(g) { return sessionsForGame(g.id).filter(s => ['victory','group-win','team-win'].includes(s.outcome)).length; }
@@ -83,7 +189,6 @@ function sessionsForPlayer(id) { return data.sessions.filter(s => (s.playerIds |
 function winsForPlayer(id) {
   return data.sessions.filter(s =>
     (s.outcome === 'victory' && s.winnerId === id) ||
-    (s.outcome === 'team-win' && (s.winnerPlayerIds || []).includes(id)) ||
     (s.outcome === 'group-win' && (s.playerIds || []).includes(id))
   ).length;
 }
@@ -104,12 +209,12 @@ function playerStats(player) {
   const ss = sessionsForPlayer(player.id);
   const wins = winsForPlayer(player.id);
   const cooperativeWins = data.sessions.filter(s => s.outcome === 'group-win' && (s.playerIds || []).includes(player.id)).length;
+  const personalSessions = ss.filter(s => s.outcome !== 'team-win');
   const losses = data.sessions.filter(s =>
     (s.outcome === 'defeat' && (s.playerIds || []).includes(player.id)) ||
-    (s.outcome === 'victory' && s.winnerId !== player.id && (s.playerIds || []).includes(player.id)) ||
-    (s.outcome === 'team-win' && !(s.winnerPlayerIds || []).includes(player.id) && (s.playerIds || []).includes(player.id))
+    (s.outcome === 'victory' && s.winnerId !== player.id && (s.playerIds || []).includes(player.id))
   ).length;
-  return { plays: ss.length, wins, losses, cooperativeWins, rate: ss.length ? Math.round(wins / ss.length * 100) : 0 };
+  return { plays: ss.length, wins, losses, cooperativeWins, ratePlays: personalSessions.length, rate: personalSessions.length ? Math.round(wins / personalSessions.length * 100) : 0 };
 }
 
 function playerMetric(player, metric) {
@@ -118,26 +223,26 @@ function playerMetric(player, metric) {
   if(metric==='wins') return st.wins;
   if(metric==='losses') return st.losses;
   if(metric==='rate') return st.rate;
-  if(metric==='lossRate') return st.plays?Math.round(st.losses/st.plays*100):0;
+  if(metric==='lossRate') { const denominator=sessions.filter(s=>s.outcome!=='team-win').length; return denominator?Math.round(st.losses/denominator*100):0; }
   if(metric==='coopWins') return st.cooperativeWins;
   if(metric==='variety') return new Set(sessions.map(s=>s.gameId)).size;
   if(metric==='library') return data.games.filter(g=>(g.owner||'').trim().toLocaleLowerCase('es-AR')===player.name.trim().toLocaleLowerCase('es-AR')).length;
   if(metric==='draws') return sessions.filter(s=>s.outcome==='draw').length;
   if(metric==='seconds') return sessions.reduce((n,s)=>n+(Number.isFinite(s.durationSeconds)?Math.max(0,s.durationSeconds):0),0);
   if(metric==='lossStreak') {
-    const ordered=sessions.filter(s=>['victory','team-win','group-win','defeat','draw'].includes(s.outcome)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||''));
+    const ordered=sessions.filter(s=>['victory','group-win','defeat','draw'].includes(s.outcome)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||''));
     let count=0;
     for(const s of ordered){
-      const lost=(s.outcome==='defeat'&&(s.playerIds||[]).includes(player.id))||(s.outcome==='victory'&&s.winnerId!==player.id&&(s.playerIds||[]).includes(player.id))||(s.outcome==='team-win'&&!(s.winnerPlayerIds||[]).includes(player.id)&&(s.playerIds||[]).includes(player.id));
+      const lost=(s.outcome==='defeat'&&(s.playerIds||[]).includes(player.id))||(s.outcome==='victory'&&s.winnerId!==player.id&&(s.playerIds||[]).includes(player.id));
       if(!lost) break; count++;
     }
     return count;
   }
   if(metric==='streak') {
-    const ordered=sessions.filter(s=>['victory','group-win','team-win','defeat','draw'].includes(s.outcome)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||''));
+    const ordered=sessions.filter(s=>['victory','group-win','defeat','draw'].includes(s.outcome)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||''));
     let count=0;
     for(const s of ordered){
-      const won=(s.outcome==='victory'&&s.winnerId===player.id)||(s.outcome==='team-win'&&(s.winnerPlayerIds||[]).includes(player.id))||(s.outcome==='group-win'&&(s.playerIds||[]).includes(player.id));
+      const won=(s.outcome==='victory'&&s.winnerId===player.id)||(s.outcome==='group-win'&&(s.playerIds||[]).includes(player.id));
       if(!won) break; count++;
     }
     return count;
@@ -202,7 +307,7 @@ function playerNickname(player) {
 }
 function pickQuote(scope='general') {
   let pool=OCAPP_QUOTES;
-  if(scope==='session') pool=OCAPP_QUOTES.filter(q=>['team','game','resilience','competition'].includes(q.tone));
+  if(scope==='session') pool=OCAPP_QUOTES.filter(q=>['team','game','resilience','competition','drink'].includes(q.tone));
   const previous=lastQuoteIds[scope];
   let available=pool.filter(q=>q.id!==previous);
   if(!available.length) available=pool;
@@ -212,7 +317,7 @@ function pickQuote(scope='general') {
 }
 function quoteMarkup(scope='general',compact=false) {
   const q=pickQuote(scope);
-  return `<aside class="quote-plaque ${compact?'compact':''}"><span class="quote-mark" aria-hidden="true">“</span><div class="quote-content"><p>${esc(q.text)}</p><div class="quote-credit">— ${esc(q.by)} <span>${esc(q.work)}</span></div></div><a class="quote-source" href="${esc(q.url)}" target="_blank" rel="noopener noreferrer" aria-label="Consultar referencia de la cita">FUENTE ↗</a></aside>`;
+  return `<aside class="quote-plaque ${compact?'compact':''}"><span class="quote-mark" aria-hidden="true">“</span><div class="quote-content"><p>${esc(q.text)}</p><div class="quote-credit">— ${esc(q.by)} <span>${esc(q.work)}</span></div></div>${q.url?`<a class="quote-source" href="${esc(q.url)}" target="_blank" rel="noopener noreferrer" aria-label="Consultar referencia de la cita">FUENTE ↗</a>`:''}</aside>`;
 }
 
 function navSet(view) { currentView=view; recommendation=null; render(); window.scrollTo({top:0,behavior:'smooth'}); }
@@ -245,11 +350,19 @@ function renderLibrary() {
     <div class="toolbar"><div class="search-box"><span class="search-icon">⌕</span><input id="game-search" placeholder="Buscar por nombre o género…" autocomplete="off"></div><select id="game-mode-filter" aria-label="Filtrar por modalidad"><option value="">Todas las modalidades</option><option value="competitive">Competitivo</option><option value="cooperative">Cooperativo</option><option value="semi">Semicooperativo</option></select><select id="game-sort" aria-label="Ordenar juegos"><option value="name">Orden alfabético</option><option value="plays">Más jugados</option><option value="least">Menos jugados</option><option value="recent">Última partida</option><option value="stale">Hace más tiempo</option></select></div>
     <div id="game-grid-wrap">${games.length?`<div class="game-grid">${games.map(gameCard).join('')}</div>`:emptyState('▤','La ludoteca está vacía','Agregá los juegos que tienen entre todos. Después vas a poder filtrarlos, sortearlos y registrar partidas.','Añadir primer juego','add-game')}</div>`;
 }
-function gameCard(g) { const st=gameStats(g); return `<article class="game-card"><button class="game-art with-count" data-action="game-detail" data-id="${g.id}" style="--cover-a:${esc(g.colors?.[0]||'#37415C')};--cover-b:${esc(g.colors?.[1]||'#181A2F')}">${g.imageUrl?`<img src="${esc(g.imageUrl)}" alt="Portada de ${esc(g.name)}" loading="lazy" onerror="this.remove()">`:''}<span class="art-letter">${esc(g.name.charAt(0).toUpperCase())}</span><span class="art-count">${st.plays} partidas</span></button><div class="game-card-body"><h3 title="${esc(g.name)}">${esc(g.name)}</h3><div class="game-meta"><span>${modeLabel(g.mode)}</span><span>·</span><span>${g.minPlayers}–${g.maxPlayers} jugadores</span></div><div class="tag-row">${(g.genres||[]).slice(0,2).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${g.owner?`<span class="tag">${esc(g.owner)}</span>`:''}</div><div class="game-card-foot"><span>${st.last?`Última: ${fmtDate(st.last)}`:'Sin estrenar'}</span><span class="card-actions"><button class="icon-btn" title="Editar" data-action="edit-game" data-id="${g.id}">✎</button><button class="icon-btn" title="Ver detalles" data-action="game-detail" data-id="${g.id}">↗</button></span></div></div></article>`; }
+function gameCard(g) { const st=gameStats(g), teamCount=gameTeamWins(g); return `<article class="game-card"><button class="game-art with-count" data-action="game-detail" data-id="${g.id}" style="--cover-a:${esc(g.colors?.[0]||'#2C2D33')};--cover-b:${esc(g.colors?.[1]||'#0A0A0A')}">${g.imageUrl?`<img src="${esc(g.imageUrl)}" alt="Portada de ${esc(g.name)}" loading="lazy" onerror="this.remove()">`:''}<span class="art-letter">${esc(g.name.charAt(0).toUpperCase())}</span><span class="art-count">${st.plays} PARTIDAS</span></button><div class="game-card-body"><h3 title="${esc(g.name)}">${esc(g.name)}</h3><div class="game-meta"><span>${modeLabel(g.mode)}</span><span>·</span><span>${g.minPlayers}–${g.maxPlayers} jugadores</span></div><div class="tag-row">${(g.genres||[]).slice(0,2).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${g.owner?`<span class="tag">${esc(g.owner)}</span>`:''}</div>${g.supportsTeams?`<div class="team-win-chip">♜ ${teamCount} VICTORIAS POR EQUIPO</div>`:''}<div class="game-card-foot"><span>${st.last?`Última: ${fmtDate(st.last)}`:'Sin estrenar'}</span><span class="card-actions"><button class="icon-btn" title="Editar" data-action="edit-game" data-id="${g.id}">✎</button><button class="icon-btn" title="Ver detalles" data-action="game-detail" data-id="${g.id}">↗</button></span></div></div></article>`; }
 function renderPlayers() {
   const players=[...data.players].sort((a,b)=>a.name.localeCompare(b.name));
+  const teamCards=(data.teams||[]).slice().sort((a,b)=>a.name.localeCompare(b.name)).map(teamCard).join('');
   return `${pageHeading('EL GRUPO','Jugadores','Prosopografía de la mesa: trayectorias, méritos y distinciones.',`<button class="btn primary" data-action="add-player">＋ Añadir jugador</button>`)}
-    ${players.length?`<div class="toolbar"><div class="search-box"><span class="search-icon">⌕</span><input id="player-search" placeholder="Buscar jugador…"></div><select id="player-sort"><option value="name">Orden alfabético</option><option value="plays">Más partidas</option><option value="wins">Más victorias</option></select></div><div class="player-grid" id="player-grid">${players.map(playerCard).join('')}</div>`:emptyState('♙','Falta el equipo','Agregá los nombres de tus amigos. No necesitan crearse una cuenta para aparecer en las partidas.','Añadir primer jugador','add-player')}`;
+    ${players.length?`<div class="toolbar"><div class="search-box"><span class="search-icon">⌕</span><input id="player-search" placeholder="Buscar jugador…"></div><select id="player-sort"><option value="name">Orden alfabético</option><option value="plays">Más partidas</option><option value="wins">Más victorias individuales / grupales</option></select></div><div class="player-grid" id="player-grid">${players.map(playerCard).join('')}</div>`:emptyState('♙','Falta el equipo','Agregá los nombres de tus amigos. No necesitan crearse una cuenta para aparecer en las partidas.','Añadir primer jugador','add-player')}
+    <section class="team-cabinet"><div class="section-head"><div><h2>LOS EQUIPOS DE LA CASA</h2><p>Cuadrillas constituidas, emblemas y palmarés colectivo.</p></div><button class="btn primary" data-action="add-team">＋ Crear equipo</button></div>
+    ${teamCards?`<div class="team-grid">${teamCards}</div>`:`<div class="panel team-empty"><span class="team-empty-mark">♜</span><strong>EL PALMARÉS COLECTIVO AGUARDA SU PRIMERA FORMACIÓN</strong><p>Creá equipos con nombre, emblema y miembros. Sus victorias quedarán atribuidas al equipo, nunca a cada integrante por separado.</p><button class="btn primary" data-action="add-team">Crear el primer equipo</button></div>`}</section>`;
+}
+function teamCard(team) {
+  const members=(team.memberIds||[]).map(id=>playerById(id)?.name).filter(Boolean);
+  const wins=teamWins(team.id);
+  return `<article class="team-card"><div class="team-card-emblem">${esc(team.emoji||'🏆')}</div><div class="team-card-copy"><h3>${esc(team.name)}</h3><p>${esc(members.join(' · ')||'Sin integrantes asignados')}</p><div class="team-card-stats"><span><strong>${wins}</strong> VICTORIAS DEL EQUIPO</span><span><strong>${members.length}</strong> INTEGRANTES</span></div></div><button class="icon-btn" data-action="edit-team" data-id="${team.id}" aria-label="Editar equipo">✎</button></article>`;
 }
 function playerCard(p) {
   const st=playerStats(p), nickname=playerNickname(p);
@@ -285,13 +398,13 @@ function renderHistory() {
     <div class="toolbar"><div class="search-box"><span class="search-icon">⌕</span><input id="history-search" placeholder="Buscar juego, jugador o comentario…"></div><select id="history-mode-filter"><option value="">Todos los resultados</option><option value="victory">Victoria individual</option><option value="group-win">Victoria grupal</option><option value="team-win">Victoria por equipo</option><option value="defeat">Derrota</option><option value="draw">Empate</option></select></div>
     <div id="history-table">${historyContent(sessions)}</div>`;
 }
-function outcomeText(s) { return ({victory:`Ganó ${s.winnerLabel||playerById(s.winnerId)?.name||'—'}`,'group-win':'Victoria grupal','team-win':`Ganó ${s.winnerLabel||'un equipo'}`,defeat:'Derrota',draw:'Empate',none:'Sin resultado'}[s.outcome]||'Sin resultado'); }
+function outcomeText(s) { const winnerTeam=teamById(s.winnerTeamId); return ({victory:`Ganó ${s.winnerLabel||playerById(s.winnerId)?.name||'—'}`,'group-win':'Victoria grupal','team-win':`Ganó ${s.winnerEmoji||winnerTeam?.emoji||'🏆'} ${s.winnerLabel||winnerTeam?.name||'un equipo'}`,defeat:'Derrota',draw:'Empate',none:'Sin resultado'}[s.outcome]||'Sin resultado'); }
 function historyContent(sessions) {
   if(!sessions.length) return emptyState('◷','Todavía no hay partidas','Incorporá un encuentro y el archivo adquirirá su primera pieza.','Iniciar partida','new-session');
   return `<div class="history-list">${sessions.map(s=>{
     const g=gameById(s.gameId), names=(s.playerIds||[]).map(id=>playerById(id)?.name).filter(Boolean);
     const duration=formatSessionDuration(s);
-    return `<article class="history-card"><div class="history-card-head"><div class="history-game">${smallCoverMarkup(g||{name:'?'})}<div class="history-game-copy"><strong>${esc(g?.name||'Juego eliminado')}</strong><small>${fmtDate(s.date)} · ${modeLabel(g?.mode)}</small></div></div><button class="icon-btn history-open" data-action="session-detail" data-id="${s.id}" aria-label="Ver partida">↗</button></div><div class="history-card-info"><div class="history-info-block"><span>Participantes</span><strong>${esc(names.join(', ')||'—')}</strong></div><div class="history-info-block"><span>Resultado</span><strong><span class="winner-pill">${esc(outcomeText(s))}</span></strong></div><div class="history-info-block"><span>Duración</span><strong>${esc(duration)}</strong></div>${s.notes?`<div class="history-info-block history-comment"><span>Comentario</span><p>${esc(s.notes)}</p></div>`:''}</div></article>`;
+    return `<article class="history-card"><div class="history-card-head"><div class="history-game">${smallCoverMarkup(g||{name:'?'})}<div class="history-game-copy"><strong>${esc(g?.name||'Juego eliminado')}</strong><small>${fmtDate(s.date)} · ${modeLabel(g?.mode)}</small></div></div><span class="history-actions"><button class="icon-btn" data-action="edit-session" data-id="${s.id}" aria-label="Editar partida">✎</button><button class="icon-btn history-open" data-action="session-detail" data-id="${s.id}" aria-label="Ver partida">↗</button></span></div><div class="history-card-info"><div class="history-info-block"><span>Participantes</span><strong>${esc(names.join(', ')||'—')}</strong></div><div class="history-info-block"><span>Resultado</span><strong><span class="winner-pill">${esc(outcomeText(s))}</span></strong></div><div class="history-info-block"><span>Duración</span><strong>${esc(duration)}</strong></div>${s.notes?`<div class="history-info-block history-comment"><span>Comentario</span><p>${esc(s.notes)}</p></div>`:''}</div></article>`;
   }).join('')}</div>`;
 }
 function renderStats() {
@@ -312,7 +425,7 @@ function renderSettings() {
     <section class="setting-card"><h3>Importar datos</h3><p>Recuperá un respaldo JSON de La Ocapp. La importación reemplaza los datos que estén guardados actualmente en este navegador.</p><button class="btn" data-action="import-data">↑ Importar respaldo</button><input id="import-file" type="file" accept="application/json,.json" class="hidden"></section>
     <section class="setting-card"><h3>Cargar datos de ejemplo</h3><p>Probá la aplicación con algunos juegos ficticios. Solo se habilita cuando la ludoteca está vacía.</p><button class="btn" data-action="demo-data" ${data.games.length||data.players.length||data.sessions.length?'disabled':''}>Cargar ejemplo</button></section>
     <section class="setting-card"><h3>Borrar datos locales</h3><p>Eliminá todos los juegos, jugadores y partidas de este navegador. Antes, descargá un respaldo si querés conservarlos.</p><button class="btn danger" data-action="reset-data">Borrar todos los datos</button></section></div>
-    <div class="panel" style="margin-top:16px"><div class="panel-title"><h3>Sobre esta versión</h3><span>PROTOTIPO 0.4 · ART DÉCO</span></div><p class="muted" style="font-size:11px;line-height:1.6;margin:0">La Ocapp es una aplicación de uso privado y recreativo. Esta primera versión guarda la información en el almacenamiento local del navegador. Por eso, los datos todavía no se comparten automáticamente entre los celulares del grupo. La próxima etapa es conectar una base de datos compartida.</p></div>`;
+    <div class="panel" style="margin-top:16px"><div class="panel-title"><h3>Sobre esta versión</h3><span>PROTOTIPO 0.5 · ART DÉCO</span></div><p class="muted" style="font-size:11px;line-height:1.6;margin:0">La Ocapp es una aplicación de uso privado y recreativo. Esta primera versión guarda la información en el almacenamiento local del navegador. Por eso, los datos todavía no se comparten automáticamente entre los celulares del grupo. La próxima etapa es conectar una base de datos compartida.</p></div>`;
 }
 
 function enhanceSelects(scope=document) {
@@ -391,6 +504,17 @@ function gameForm(g={}) {
   openModal(editing?'Editar juego':'Añadir a la ludoteca',editing?'Actualizá los datos de este juego.':'Incorporá los datos esenciales al catálogo.',body);
 }
 function playerForm(p={}) { const editing=!!p.id; const body=`<form id="player-form"><div class="form-grid"><div class="form-field full"><label for="p-name">Nombre *</label><input id="p-name" name="name" required maxlength="50" value="${esc(p.name||'')}" placeholder="¿Cómo le dicen en el grupo?"></div><div class="form-field full"><label for="p-note">Nota (opcional)</label><input id="p-note" name="note" maxlength="80" value="${esc(p.note||'')}" placeholder="Apodo, equipo habitual…"></div></div><div class="modal-actions"><button type="button" class="btn" data-action="close-modal">Cancelar</button><button type="submit" class="btn primary">${editing?'Guardar cambios':'Incorporar jugador'}</button></div></form>`; openModal(editing?'Editar jugador':'Incorporar jugador','No se exige credencial individual para comparecer en el registro.',body); }
+function teamForm(team={}) {
+  const editing=!!team.id;
+  const chosen=new Set(team.memberIds||[]);
+  const members=data.players.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<label class="player-check"><input type="checkbox" name="teamMembers" value="${p.id}" ${chosen.has(p.id)?'checked':''}><span>${esc(p.name)}</span></label>`).join('');
+  const emojis=['🏆','🦢','♟️','🦊','🐺','🐉','🦁','🐙','🍷','🎲','⚔️','🌿'];
+  const body=`<form id="team-form" data-id="${esc(team.id||'')}"><div class="form-grid"><div class="form-field full"><label for="t-name">Nombre del equipo *</label><input id="t-name" name="name" required maxlength="48" value="${esc(team.name||'')}" placeholder="Ej. La Orden del Meeple"></div><div class="form-field full"><label for="t-emoji">Emblema</label><div class="emoji-picker" id="team-emoji-picker">${emojis.map(e=>`<button type="button" class="emoji-choice ${e===(team.emoji||'🏆')?'selected':''}" data-action="choose-team-emoji" data-emoji="${e}">${e}</button>`).join('')}</div><input id="t-emoji" name="emoji" maxlength="8" value="${esc(team.emoji||'🏆')}" aria-label="Emoji del equipo"></div><div class="form-field full"><label>Integrantes *</label><div class="player-checks">${members||'<p class="muted">Primero incorporá jugadores al grupo.</p>'}</div><span class="form-hint">Un equipo debe tener al menos dos integrantes. Los integrantes no recibirán victorias individuales por triunfos del equipo.</span></div></div><div class="modal-actions"><button type="button" class="btn" data-action="close-modal">Cancelar</button><button class="btn primary" type="submit">${editing?'Guardar equipo':'Constituir equipo'}</button></div></form>`;
+  openModal(editing?'Editar equipo':'Constituir equipo','Toda formación merece nombre, emblema y acta de fundación.',body);
+}
+function eligibleTeams(participantIds) {
+  return (data.teams||[]).filter(team=>{const ids=team.memberIds||[];return ids.length>=1&&ids.every(id=>participantIds.includes(id));}).sort((a,b)=>a.name.localeCompare(b.name));
+}
 function newSessionForm() {
   if(!data.games.length) { openModal('Inventario insuficiente','El catálogo requiere al menos un título antes de convocar la mesa.',emptyState('▤','No hay juegos disponibles','Sin inventario no hay partida que registrar.','Incorporar juego','add-game')); return; }
   if(!data.players.length) { openModal('Concurrencia insuficiente','El acta requiere al menos un participante.',emptyState('♙','No hay jugadores','Incorporá a los integrantes antes de dar comienzo.','Incorporar jugador','add-player')); return; }
@@ -398,29 +522,13 @@ function newSessionForm() {
   const gameOpts=data.games.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(g=>`<option value="${g.id}">${esc(g.name)} (${g.minPlayers}–${g.maxPlayers})</option>`).join('');
   const checks=data.players.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<label class="player-check"><input type="checkbox" name="participants" value="${p.id}"><span>${esc(p.name)}</span></label>`).join('');
   const body=`<form id="session-form" class="session-form">
-    <section class="timer-console" id="timer-console">
-      <div class="timer-console-top"><span class="timer-kicker">CRONÓMETRO DE PARTIDA</span><span class="timer-state" id="timer-state">LISTA PARA INICIAR</span></div>
-      <div class="timer-clock" id="session-clock">00:00:00</div>
-      <p class="timer-status" id="timer-status">Elegí participantes y arrancá el reloj cuando empiece la partida.</p>
-      <div class="timer-controls"><button type="button" class="btn timer-start" data-action="timer-start">▶ Iniciar cronómetro</button><button type="button" class="btn timer-pause" data-action="timer-pause" disabled>Ⅱ Pausar</button><button type="button" class="btn timer-finish" data-action="timer-finish" disabled>■ Finalizar reloj</button></div>
-      <button type="button" class="timer-mode-switch" id="timer-mode-switch" data-action="timer-no-timer">Registrar sin temporizador</button>
-    </section>
-    <div class="form-grid session-fields">
-      <div class="form-field full"><label for="s-game">Juego *</label><select id="s-game" name="gameId" required>${gameOpts}</select></div>
-      <div class="form-field"><label for="s-date">Fecha *</label><input id="s-date" name="date" type="date" value="${dateInputToday()}" required></div>
-      <div class="form-field"><label>Modalidad</label><div class="session-mode-hint" id="session-mode-hint">${modeLabel(gameById(data.games[0].id)?.mode)}</div></div>
-      <div class="form-field full"><label>¿Quiénes se sientan a la mesa? *</label><div class="player-checks">${checks}</div></div>
-      <div class="form-field full"><label for="s-outcome">Resultado</label><select id="s-outcome" name="outcome"><option value="none">Sin resultado</option><option value="victory">Ganó un jugador</option><option value="group-win">Victoria grupal (cooperativo)</option><option value="team-win">Ganó un equipo</option><option value="defeat">Derrota grupal (cooperativo)</option><option value="draw">Empate</option></select></div>
-      <div class="form-field full hidden" id="winner-player-field"><label for="s-winner">Jugador ganador</label><select id="s-winner" name="winnerId"><option value="">Seleccionar participante</option></select></div>
-      <div class="form-field full hidden" id="winner-team-field"><label for="s-team">Nombre del equipo ganador</label><input name="winnerLabel" id="s-team" placeholder="Ej. Equipo rojo"><label>Integrantes del equipo ganador</label><div class="player-checks" id="team-winner-members"></div><span class="form-hint">Los integrantes sumarán una victoria individual.</span></div>
-      <div class="form-field full"><label for="s-notes">ACTA Y OBSERVACIONES</label><textarea id="s-notes" name="notes" placeholder="Incidencias, jugadas memorables, acuerdos y observaciones para la posteridad…"></textarea></div>
-    </div>
+    <section class="timer-console" id="timer-console"><div class="timer-console-top"><span class="timer-kicker">CRONÓMETRO DE PARTIDA</span><span class="timer-state" id="timer-state">LISTA PARA INICIAR</span></div><div class="timer-clock" id="session-clock">00:00:00</div><p class="timer-status" id="timer-status">Elegí participantes y arrancá el reloj cuando empiece la partida.</p><div class="timer-controls"><button type="button" class="btn timer-start" data-action="timer-start">▶ Iniciar cronómetro</button><button type="button" class="btn timer-pause" data-action="timer-pause" disabled>Ⅱ Pausar</button><button type="button" class="btn timer-finish" data-action="timer-finish" disabled>■ Finalizar reloj</button></div><button type="button" class="timer-mode-switch" id="timer-mode-switch" data-action="timer-no-timer">Registrar sin temporizador</button></section>
+    <div class="form-grid session-fields"><div class="form-field full"><label for="s-game">Juego *</label><select id="s-game" name="gameId" required>${gameOpts}</select></div><div class="form-field"><label for="s-date">Fecha *</label><input id="s-date" name="date" type="date" value="${dateInputToday()}" required></div><div class="form-field"><label>Modalidad</label><div class="session-mode-hint" id="session-mode-hint">${modeLabel(gameById(data.games[0].id)?.mode)}</div></div><div class="form-field full"><label>¿Quiénes se sientan a la mesa? *</label><div class="player-checks">${checks}</div></div><div class="form-field full"><label for="s-outcome">Resultado</label><select id="s-outcome" name="outcome"><option value="none">Sin resultado</option><option value="victory">Ganó un jugador</option><option value="group-win">Victoria grupal (cooperativo)</option><option value="team-win" ${data.teams.length?'':'disabled'}>Victoria por equipo</option><option value="defeat">Derrota grupal (cooperativo)</option><option value="draw">Empate</option></select></div><div class="form-field full hidden" id="winner-player-field"><label for="s-winner">Jugador ganador</label><select id="s-winner" name="winnerId"><option value="">Seleccionar participante</option></select></div><div class="form-field full hidden" id="winner-team-field"><label for="s-team">Equipo ganador</label><select id="s-team" name="winnerTeamId"><option value="">Seleccioná participantes</option></select><span class="form-hint" id="team-eligibility-hint">La victoria se asentará en el palmarés del equipo, no en los contadores individuales.</span></div><div class="form-field full"><label for="s-notes">ACTA Y OBSERVACIONES</label><textarea id="s-notes" name="notes" placeholder="Incidencias, jugadas memorables y observaciones para la posteridad…"></textarea></div></div>
     <div class="modal-actions session-submit-row"><button type="button" class="btn" data-action="close-modal">Cancelar</button><button type="submit" class="btn primary">Guardar resultado</button></div>
   </form>`;
   openModal('Nueva partida','Que consten los asistentes. El tiempo comenzará cuando la mesa lo disponga.',body,true,'session');
-  const initialGame=gameById(document.getElementById('s-game')?.value);
-  const outcomeSelect=document.getElementById('s-outcome');
-  const teamOption=outcomeSelect?.querySelector('option[value="team-win"]'); if(teamOption) teamOption.disabled=!initialGame?.supportsTeams;
+  const initialGame=gameById(document.getElementById('s-game')?.value), outcomeSelect=document.getElementById('s-outcome');
+  const teamOption=outcomeSelect?.querySelector('option[value="team-win"]'); if(teamOption) teamOption.disabled=!initialGame?.supportsTeams||!data.teams.length;
   if(initialGame&&outcomeSelect) outcomeSelect.value=initialGame.mode==='cooperative'?'group-win':'victory';
   refreshCustomSelect(outcomeSelect);
   const modeHint=document.getElementById('session-mode-hint'); if(modeHint) modeHint.textContent=modeLabel(initialGame?.mode);
@@ -509,12 +617,24 @@ function announceNicknameTransfers() {
 }
 function updateWinnerFields() {
   const form=document.getElementById('session-form'); if(!form)return;
-  const outcome=form.elements.outcome.value; const ids=[...form.querySelectorAll('[name="participants"]:checked')].map(x=>x.value);
+  const outcome=form.elements.outcome.value, ids=[...form.querySelectorAll('[name="participants"]:checked')].map(x=>x.value);
   const playerField=document.getElementById('winner-player-field'), teamField=document.getElementById('winner-team-field');
   playerField.classList.toggle('hidden',outcome!=='victory'); teamField.classList.toggle('hidden',outcome!=='team-win');
-  const teamName=document.getElementById('s-team'); if(teamName) teamName.required=outcome==='team-win';
-  const select=document.getElementById('s-winner'); if(select){ const current=select.value; select.innerHTML='<option value="">Seleccionar participante</option>'+ids.map(id=>playerById(id)).filter(Boolean).map(p=>`<option value="${p.id}" ${p.id===current?'selected':''}>${esc(p.name)}</option>`).join(''); refreshCustomSelect(select); }
-  const members=document.getElementById('team-winner-members'); if(members){ const current=[...members.querySelectorAll('input:checked')].map(x=>x.value); members.innerHTML=ids.map(id=>playerById(id)).filter(Boolean).map(p=>`<label class="player-check"><input type="checkbox" name="teamWinners" value="${p.id}" ${current.includes(p.id)?'checked':''}><span>${esc(p.name)}</span></label>`).join(''); }
+  const select=document.getElementById('s-winner');
+  if(select){const current=select.value;select.innerHTML='<option value="">Seleccionar participante</option>'+ids.map(id=>playerById(id)).filter(Boolean).map(p=>`<option value="${p.id}" ${p.id===current?'selected':''}>${esc(p.name)}</option>`).join('');refreshCustomSelect(select);}
+  const teamSelect=document.getElementById('s-team');
+  if(teamSelect){const current=teamSelect.value, eligible=eligibleTeams(ids);teamSelect.innerHTML='<option value="">Seleccionar equipo</option>'+eligible.map(t=>`<option value="${t.id}" ${t.id===current?'selected':''}>${esc(t.emoji||'🏆')} ${esc(t.name)}</option>`).join('');refreshCustomSelect(teamSelect);}
+  const hint=document.getElementById('team-eligibility-hint');
+  if(hint) hint.innerHTML=eligibleTeams(ids).length?'La victoria se asentará en el palmarés del equipo, no en los contadores individuales.':'No hay equipos completos entre los participantes seleccionados. <button type="button" class="inline-link" data-action="go-teams">Constituir o revisar equipos</button>.';
+}
+function updateEditWinnerFields() {
+  const form=document.getElementById('session-edit-form'); if(!form)return;
+  const outcome=form.elements.outcome.value, ids=[...form.querySelectorAll('[name="participants"]:checked')].map(x=>x.value);
+  form.querySelector('#edit-winner-player-field').classList.toggle('hidden',outcome!=='victory');
+  form.querySelector('#edit-winner-team-field').classList.toggle('hidden',outcome!=='team-win');
+  const winner=form.querySelector('#edit-winner-id'); if(winner){const current=winner.value||form.dataset.winnerId||'';winner.innerHTML='<option value="">Seleccionar participante</option>'+ids.map(id=>playerById(id)).filter(Boolean).map(p=>`<option value="${p.id}" ${p.id===current?'selected':''}>${esc(p.name)}</option>`).join('');refreshCustomSelect(winner);if(current)form.dataset.winnerId='';}
+  const teamSel=form.querySelector('#edit-winner-team'); if(teamSel){const current=teamSel.value||form.dataset.winnerTeamId||'';teamSel.innerHTML='<option value="">Seleccionar equipo</option>'+eligibleTeams(ids).map(t=>`<option value="${t.id}" ${t.id===current?'selected':''}>${esc(t.emoji||'🏆')} ${esc(t.name)}</option>`).join('');refreshCustomSelect(teamSel);if(current)form.dataset.winnerTeamId='';}
+  const hint=form.querySelector('#edit-team-hint'); if(hint)hint.textContent=eligibleTeams(ids).length?'La victoria quedará en el palmarés colectivo.':'No hay equipos completos entre los participantes seleccionados.';
 }
 function recommendForm() {
   const body=`<form id="recommend-form"><div class="form-grid"><div class="form-field"><label for="r-count">Cantidad de jugadores</label><input id="r-count" name="count" type="number" min="1" max="30" placeholder="Ej. 4"></div><div class="form-field"><label for="r-mode">Modalidad</label><select id="r-mode" name="mode"><option value="">Cualquiera</option><option value="competitive">Competitivo</option><option value="cooperative">Cooperativo</option><option value="semi">Semicooperativo</option></select></div><div class="form-field"><label for="r-duration">Tiempo máximo</label><select id="r-duration" name="duration"><option value="">Sin límite</option><option value="30">Hasta 30 min</option><option value="60">Hasta 1 hora</option><option value="90">Hasta 1 h 30</option><option value="120">Hasta 2 horas</option></select></div><div class="form-field"><label for="r-sort">¿Qué priorizamos?</label><select id="r-sort" name="sort"><option value="balanced">Un poco de todo</option><option value="least">Menos jugados</option><option value="stale">Hace más tiempo</option><option value="unplayed">No estrenados</option><option value="popular">Favoritos del grupo</option></select></div></div><div class="modal-actions"><button type="button" class="btn" data-action="close-modal">Cancelar</button><button type="submit" class="btn primary">Buscar recomendación</button></div></form>`;
@@ -548,8 +668,8 @@ function showTitleChallenge(id) {
 
 function showGameDetail(id) { const g=gameById(id); if(!g)return; const st=gameStats(g); const sessions=recentSessions(100).filter(s=>s.gameId===id).slice(0,4);
   const body=`<div class="detail-head">${coverMarkup(g)}<div><h2>${esc(g.name)}</h2><div class="game-meta">${modeLabel(g.mode)} · ${g.minPlayers}–${g.maxPlayers} jugadores</div><div class="tag-row">${(g.genres||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><p class="muted" style="font-size:10px;margin-top:9px">${g.owner?`Biblioteca: ${esc(g.owner)} · `:''}${g.minAge?`${g.minAge}+ años · `:''}${g.duration?`${g.duration} min`:''}</p></div></div>
-  <div class="detail-stats"><div class="detail-stat"><strong>${st.plays}</strong><small>Partidas</small></div><div class="detail-stat"><strong>${st.plays?gameWins(g):0}</strong><small>Victorias registradas*</small></div><div class="detail-stat"><strong>${st.last?fmtDate(st.last):'—'}</strong><small>Última partida</small></div></div>
-  ${g.notes?`<p class="muted" style="font-size:11px;line-height:1.5">${esc(g.notes)}</p>`:''}<div class="divider"></div><div class="panel-title"><h3>Partidas recientes</h3><span>${st.plays} en total</span></div>${sessions.length?`<div class="activity-list">${sessions.map(s=>`<div class="activity-item"><div class="activity-dot">⚄</div><div class="activity-copy"><strong>${fmtDate(s.date)} · ${esc(outcomeText(s))}</strong><p>${(s.playerIds||[]).map(id=>playerById(id)?.name).filter(Boolean).map(esc).join(', ')}</p></div></div>`).join('')}</div>`:`<p class="muted" style="font-size:11px">Todavía no se registraron partidas.</p>`}<p class="form-hint" style="margin-top:12px">*Las victorias pueden ser individuales, grupales o por equipos; esta cifra cuenta las partidas con victoria registrada.</p>
+  <div class="detail-stats"><div class="detail-stat"><strong>${st.plays}</strong><small>Partidas</small></div><div class="detail-stat"><strong>${st.plays?gameWins(g):0}</strong><small>Victorias registradas</small></div>${g.supportsTeams?`<div class="detail-stat team-stat"><strong>${gameTeamWins(g)}</strong><small>Victorias por equipo</small></div>`:''}<div class="detail-stat"><strong>${st.last?fmtDate(st.last):'—'}</strong><small>Última partida</small></div></div>
+  ${g.notes?`<p class="muted" style="font-size:11px;line-height:1.5">${esc(g.notes)}</p>`:''}<div class="divider"></div><div class="panel-title"><h3>Partidas recientes</h3><span>${st.plays} en total</span></div>${sessions.length?`<div class="activity-list">${sessions.map(s=>`<div class="activity-item"><div class="activity-dot">⚄</div><div class="activity-copy"><strong>${fmtDate(s.date)} · ${esc(outcomeText(s))}</strong><p>${(s.playerIds||[]).map(id=>playerById(id)?.name).filter(Boolean).map(esc).join(', ')}</p></div></div>`).join('')}</div>`:`<p class="muted" style="font-size:11px">Todavía no se registraron partidas.</p>`}<p class="form-hint" style="margin-top:12px">Las victorias por equipo se computan en el palmarés colectivo y no se suman a los perfiles individuales.</p>
   <div class="modal-actions"><button class="btn" data-action="edit-game" data-id="${g.id}">Editar</button><button class="btn primary" data-action="play-game" data-id="${g.id}">Registrar partida</button></div>`;
   openModal('Ficha del juego','Detalles y actividad.',body);
 }
@@ -560,10 +680,19 @@ function showPlayerDetail(id) {
   const body=`<div class="detail-head"><div class="player-avatar" style="width:74px;height:82px;font-size:31px">${esc(p.name.charAt(0).toUpperCase())}</div><div><h2>${esc(p.name)}</h2><span class="player-nickname">${esc(nickname)}</span><p class="muted" style="font-size:11px">${esc(p.note||'Jugador del grupo')}</p></div></div><div class="detail-stats"><div class="detail-stat"><strong>${st.plays}</strong><small>Partidas</small></div><div class="detail-stat"><strong>${st.wins}</strong><small>Victorias</small></div><div class="detail-stat"><strong>${st.rate}%</strong><small>Ratio de victoria</small></div></div><div class="nickname-explainer"><strong>DISTINCIONES EN SU PODER</strong><div class="player-title-collection">${playerTitles(p).length?playerTitles(p).map(t=>`<span class="player-nickname">${esc(t.name)}</span>`).join(''):'<span class="muted">Todavía no ha obtenido títulos.</span>'}</div><p>Los títulos de trayectoria se conservan. Los disputables cambian de titular cuando otro jugador supera la marca registrada.</p></div><div class="panel-title"><h3>Últimas partidas</h3></div>${sessions.length?`<div class="activity-list">${sessions.map(s=>`<div class="activity-item"><div class="activity-dot">⚄</div><div class="activity-copy"><strong>${esc(gameById(s.gameId)?.name||'Juego eliminado')}</strong><p>${fmtDate(s.date)} · ${esc(outcomeText(s))}</p></div></div>`).join('')}</div>`:'<p class="muted" style="font-size:11px">Todavía no hay partidas.</p>'}<div class="modal-actions"><button class="btn" data-action="edit-player" data-id="${p.id}">Editar jugador</button></div>`;
   openModal('Perfil del jugador','Estadísticas y apodo dinámico.',body);
 }
+function editSessionForm(session) {
+  const gameOpts=data.games.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(g=>`<option value="${g.id}" ${g.id===session.gameId?'selected':''}>${esc(g.name)}</option>`).join('');
+  const participants=data.players.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<label class="player-check"><input type="checkbox" name="participants" value="${p.id}" ${(session.playerIds||[]).includes(p.id)?'checked':''}><span>${esc(p.name)}</span></label>`).join('');
+  const body=`<form id="session-edit-form" data-id="${session.id}" data-winner-team-id="${esc(session.winnerTeamId||'')}" data-winner-id="${esc(session.winnerId||'')}"><div class="form-grid"><div class="form-field full"><label for="edit-s-game">Juego *</label><select id="edit-s-game" name="gameId">${gameOpts}</select></div><div class="form-field"><label for="edit-s-date">Fecha *</label><input id="edit-s-date" name="date" type="date" value="${esc(session.date||dateInputToday())}" required></div><div class="form-field"><label for="edit-s-duration">Duración registrada (min)</label><input id="edit-s-duration" name="duration" type="number" min="1" max="9999" value="${session.duration??''}" placeholder="Vacío = sin tiempo"></div><div class="form-field full"><label>Participantes *</label><div class="player-checks">${participants}</div></div><div class="form-field full"><label for="edit-s-outcome">Resultado</label><select id="edit-s-outcome" name="outcome"><option value="none" ${session.outcome==='none'?'selected':''}>Sin resultado</option><option value="victory" ${session.outcome==='victory'?'selected':''}>Ganó un jugador</option><option value="group-win" ${session.outcome==='group-win'?'selected':''}>Victoria grupal</option><option value="team-win" ${session.outcome==='team-win'?'selected':''}>Victoria por equipo</option><option value="defeat" ${session.outcome==='defeat'?'selected':''}>Derrota grupal</option><option value="draw" ${session.outcome==='draw'?'selected':''}>Empate</option></select></div><div class="form-field full hidden" id="edit-winner-player-field"><label for="edit-winner-id">Jugador ganador</label><select id="edit-winner-id" name="winnerId"><option value="">Seleccionar participante</option></select></div><div class="form-field full hidden" id="edit-winner-team-field"><label for="edit-winner-team">Equipo ganador</label><select id="edit-winner-team" name="winnerTeamId"><option value="">Seleccionar equipo</option></select><span class="form-hint" id="edit-team-hint">La victoria quedará en el palmarés colectivo.</span></div><div class="form-field full"><label for="edit-s-notes">Acta y observaciones</label><textarea id="edit-s-notes" name="notes">${esc(session.notes||'')}</textarea></div></div><div class="modal-actions"><button type="button" class="btn" data-action="close-modal">Cancelar</button><button type="submit" class="btn primary">Guardar correcciones</button></div></form>`;
+  openModal('Editar acta','Toda corrección modifica también las estadísticas derivadas.',body,true);
+  const teamOpt=document.querySelector('#edit-s-outcome option[value="team-win"]'); if(teamOpt)teamOpt.disabled=!gameById(session.gameId)?.supportsTeams||!data.teams.length;
+  updateEditWinnerFields();
+}
+
 function showSessionDetail(id) {
   const s=data.sessions.find(x=>x.id===id); if(!s)return;
   const g=gameById(s.gameId), names=(s.playerIds||[]).map(id=>playerById(id)?.name).filter(Boolean);
-  const body=`<div class="detail-head">${g?coverMarkup(g):'<div class="cover">?</div>'}<div><h2>${esc(g?.name||'Juego eliminado')}</h2><p class="muted" style="font-size:11px">${fmtDate(s.date)} · ${esc(formatSessionDuration(s))}</p><span class="winner-pill">${esc(outcomeText(s))}</span></div></div><div class="divider"></div><strong class="detail-label">Participantes</strong><p class="detail-copy">${esc(names.join(', ')||'—')}</p>${s.notes?`<strong class="detail-label">Comentario</strong><p class="detail-copy">${esc(s.notes)}</p>`:''}<div class="modal-actions"><button class="btn danger" data-action="delete-session" data-id="${s.id}">Eliminar partida</button><button class="btn" data-action="close-modal">Cerrar</button></div>`;
+  const body=`<div class="detail-head">${g?coverMarkup(g):'<div class="cover">?</div>'}<div><h2>${esc(g?.name||'Juego eliminado')}</h2><p class="muted" style="font-size:11px">${fmtDate(s.date)} · ${esc(formatSessionDuration(s))}</p><span class="winner-pill">${esc(outcomeText(s))}</span></div></div><div class="divider"></div><strong class="detail-label">Participantes</strong><p class="detail-copy">${esc(names.join(', ')||'—')}</p>${s.notes?`<strong class="detail-label">Comentario</strong><p class="detail-copy">${esc(s.notes)}</p>`:''}<div class="modal-actions"><button class="btn" data-action="edit-session" data-id="${s.id}">Editar acta</button><button class="btn danger" data-action="delete-session" data-id="${s.id}">Eliminar partida</button><button class="btn" data-action="close-modal">Cerrar</button></div>`;
   openModal('Detalle de partida','Registro completo del encuentro.',body);
 }
 
@@ -579,6 +708,10 @@ document.addEventListener('click', e=>{
     case 'edit-game': {const g=gameById(id); if(g)gameForm(g);break;}
     case 'game-detail': showGameDetail(id); break;
     case 'add-player': closeModal(); playerForm(); break;
+    case 'add-team': closeModal(); teamForm(); break;
+    case 'edit-team': {const t=teamById(id);if(t)teamForm(t);break;}
+    case 'choose-team-emoji': {const input=document.getElementById('t-emoji');if(input)input.value=el.dataset.emoji;document.querySelectorAll('.emoji-choice').forEach(x=>x.classList.toggle('selected',x===el));break;}
+    case 'go-teams': closeModal();navSet('jugadores');toast('Constituí o revisá equipos antes de atribuir una victoria colectiva.');break;
     case 'edit-player': {const p=playerById(id);if(p)playerForm(p);break;}
     case 'player-detail': showPlayerDetail(id); break;
     case 'title-challenge': showTitleChallenge(id); break;
@@ -589,6 +722,7 @@ document.addEventListener('click', e=>{
     case 'timer-no-timer': toggleSessionNoTimer(); break;
     case 'play-game': {closeModal();newSessionForm();const sel=document.getElementById('s-game');if(sel){sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}));}break;}
     case 'session-detail': showSessionDetail(id); break;
+    case 'edit-session': {const session=data.sessions.find(x=>x.id===id);if(session)editSessionForm(session);break;}
     case 'delete-session': if(confirm('¿Eliminar esta partida del historial? Las estadísticas se recalcularán.')){data.sessions=data.sessions.filter(s=>s.id!==id);saveData();closeModal();render();toast('Partida eliminada.');}break;
     case 'random': randomGame(); break;
     case 'recommend': closeModal();recommendForm();break;
@@ -613,6 +747,30 @@ document.addEventListener('submit', e=>{
     const p={id:existing||uid(),name,note:String(fd.get('note')||'').trim(),createdAt:existing?playerById(existing)?.createdAt:new Date().toISOString()};
     if(existing)data.players=data.players.map(x=>x.id===existing?p:x);else data.players.push(p);saveData();closeModal();render();toast(existing?'Jugador actualizado.':'Jugador añadido al grupo.');
   }
+  if(form.id==='team-form'){
+    const fd=new FormData(form), name=String(fd.get('name')||'').trim(), existing=form.dataset.id||'';
+    const memberIds=[...form.querySelectorAll('[name="teamMembers"]:checked')].map(x=>x.value);
+    if(!name){toast('El equipo necesita un nombre.');return;}
+    if(memberIds.length<2){toast('Un equipo debe tener al menos dos integrantes.');return;}
+    if(data.teams.some(t=>t.name.toLocaleLowerCase('es-AR')===name.toLocaleLowerCase('es-AR')&&t.id!==existing)){toast('Ya existe un equipo con ese nombre.');return;}
+    const old=teamById(existing), team={id:existing||uid(),name,emoji:String(fd.get('emoji')||'🏆').trim()||'🏆',memberIds,createdAt:old?.createdAt||new Date().toISOString()};
+    if(existing)data.teams=data.teams.map(t=>t.id===existing?team:t);else data.teams.push(team);
+    saveData();closeModal();render();gooseToast(existing?'EQUIPO REVISADO':'NUEVA CASA CONSTITUIDA');
+  }
+  if(form.id==='session-edit-form'){
+    const fd=new FormData(form), id=form.dataset.id, original=data.sessions.find(x=>x.id===id);
+    if(!original)return;
+    const playerIds=[...form.querySelectorAll('[name="participants"]:checked')].map(x=>x.value);
+    if(!playerIds.length){toast('El acta debe consignar al menos un participante.');return;}
+    const outcome=String(fd.get('outcome')||'none'), game=gameById(fd.get('gameId'));
+    if(outcome==='victory'&&!playerIds.includes(String(fd.get('winnerId')||''))){toast('Seleccioná un ganador entre los participantes.');return;}
+    const winnerTeam=outcome==='team-win'?teamById(String(fd.get('winnerTeamId')||'')):null;
+    if(outcome==='team-win'&&(!game?.supportsTeams||!winnerTeam||!eligibleTeams(playerIds).some(t=>t.id===winnerTeam.id))){toast('Seleccioná un equipo registrado cuyos integrantes estén presentes.');return;}
+    const durationValue=String(fd.get('duration')||'').trim(), durationMinutes=durationValue?Math.max(1,Number(durationValue)):null;
+    const winnerId=outcome==='victory'?String(fd.get('winnerId')):'';
+    const updated={...original,gameId:String(fd.get('gameId')),date:String(fd.get('date')||dateInputToday()),playerIds,outcome,winnerId,winnerTeamId:winnerTeam?.id||null,winnerPlayerIds:winnerTeam?[...(winnerTeam.memberIds||[])]:[],winnerLabel:outcome==='victory'?playerById(winnerId)?.name||'':outcome==='team-win'?winnerTeam.name:outcome==='group-win'?'El grupo':'',winnerEmoji:winnerTeam?.emoji||'',duration:durationMinutes,durationSeconds:durationMinutes===null?null:durationMinutes*60,timerUsed:durationMinutes!==null,notes:String(fd.get('notes')||'').trim()};
+    data.sessions=data.sessions.map(x=>x.id===id?updated:x);saveData();closeModal();render();if(lastNicknameTransfers.length)announceNicknameTransfers();else gooseToast('ACTA RECTIFICADA · ESTADÍSTICAS ACTUALIZADAS');
+  }
   if(form.id==='session-form'){
     const fd=new FormData(form);
     const playerIds=[...form.querySelectorAll('[name="participants"]:checked')].map(x=>x.value);
@@ -625,10 +783,11 @@ document.addEventListener('submit', e=>{
     const outcome=fd.get('outcome'), game=gameById(fd.get('gameId'));
     const winnerId=outcome==='victory'?String(fd.get('winnerId')||''):'';
     if(outcome==='victory'&&!winnerId){toast('Seleccioná quién ganó.');return;}
-    const winnerLabel=outcome==='victory'?playerById(winnerId)?.name||'':outcome==='team-win'?String(fd.get('winnerLabel')||'').trim():outcome==='group-win'?'El grupo':'';
-    const winnerPlayerIds=outcome==='team-win'?[...form.querySelectorAll('[name="teamWinners"]:checked')].map(x=>x.value):[];
-    if(outcome==='team-win'&&!winnerPlayerIds.length){toast('Seleccioná quiénes integraron el equipo ganador.');return;}
-    const s={id:uid(),gameId:String(fd.get('gameId')),date:String(fd.get('date')||dateInputToday()),duration:durationSeconds===null?null:Math.ceil(durationSeconds/60),durationSeconds,timerUsed:timer?.noTimer?false:true,playerIds,outcome,winnerId,winnerPlayerIds,winnerLabel,notes:String(fd.get('notes')||'').trim(),createdAt:new Date().toISOString()};
+    const winnerTeam=outcome==='team-win'?teamById(String(fd.get('winnerTeamId')||'')):null;
+    if(outcome==='team-win'&&(!game?.supportsTeams||!winnerTeam||!eligibleTeams(playerIds).some(t=>t.id===winnerTeam.id))){toast('Seleccioná un equipo registrado cuyos integrantes estén presentes.');return;}
+    const winnerLabel=outcome==='victory'?playerById(winnerId)?.name||'':outcome==='team-win'?winnerTeam.name:outcome==='group-win'?'El grupo':'';
+    const winnerPlayerIds=winnerTeam?[...(winnerTeam.memberIds||[])]:[];
+    const s={id:uid(),gameId:String(fd.get('gameId')),date:String(fd.get('date')||dateInputToday()),duration:durationSeconds===null?null:Math.ceil(durationSeconds/60),durationSeconds,timerUsed:timer?.noTimer?false:true,playerIds,outcome,winnerId,winnerTeamId:winnerTeam?.id||null,winnerPlayerIds,winnerLabel,winnerEmoji:winnerTeam?.emoji||'',notes:String(fd.get('notes')||'').trim(),createdAt:new Date().toISOString()};
     data.sessions.push(s);saveData();
     if(timerInterval) clearInterval(timerInterval); timerInterval=null; sessionTimer=null;
     document.getElementById('modal-root').innerHTML=''; render(); if(lastNicknameTransfers.length) announceNicknameTransfers(); else gooseToast(`ACTA INCORPORADA · ${game?.name||'JUEGO'}`);
@@ -640,14 +799,17 @@ document.addEventListener('submit', e=>{
 document.addEventListener('change',e=>{
   if(e.target.tagName==='SELECT') refreshCustomSelect(e.target);
   if(e.target.name==='outcome'||e.target.name==='participants')updateWinnerFields();
+  if(e.target.closest('#session-edit-form')&&(e.target.name==='outcome'||e.target.name==='participants'))updateEditWinnerFields();
   if(e.target.id==='import-file'&&e.target.files?.[0])importData(e.target.files[0]);
   if(e.target.id==='s-game'){
     const g=gameById(e.target.value);const outcome=document.getElementById('s-outcome');
-    const teamOption=outcome?.querySelector('option[value="team-win"]'); if(teamOption) teamOption.disabled=!g?.supportsTeams; if(outcome) refreshCustomSelect(outcome);
+    const teamOption=outcome?.querySelector('option[value="team-win"]'); if(teamOption) teamOption.disabled=!g?.supportsTeams||!data.teams.length; if(outcome) refreshCustomSelect(outcome);
     if(g&&outcome&&g.mode==='cooperative')outcome.value='group-win';else if(g&&outcome&&g.mode==='competitive')outcome.value='victory';
     if(teamOption?.disabled&&outcome?.value==='team-win')outcome.value='victory';
     const hint=document.getElementById('session-mode-hint');if(hint)hint.textContent=modeLabel(g?.mode);updateWinnerFields();
   }
+  if(e.target.id==='edit-s-game'){const g=gameById(e.target.value),opt=document.querySelector('#edit-s-outcome option[value="team-win"]'),outcome=document.getElementById('edit-s-outcome');if(opt)opt.disabled=!g?.supportsTeams||!data.teams.length;if(opt?.disabled&&outcome?.value==='team-win'){outcome.value='none';document.getElementById('session-edit-form').dataset.winnerTeamId='';}refreshCustomSelect(outcome);updateEditWinnerFields();}
+  if(e.target.id==='edit-s-outcome'||e.target.name==='participants'&&e.target.closest('#session-edit-form'))updateEditWinnerFields();
   if(e.target.id==='game-mode-filter'||e.target.id==='game-sort')filterGames();
   if(e.target.id==='history-mode-filter')filterHistory();
   if(e.target.id==='player-sort')sortPlayers();
@@ -659,7 +821,7 @@ function filterHistory() { const q=(document.getElementById('history-search')?.v
 function filterPlayers() { const q=(document.getElementById('player-search')?.value||'').toLowerCase();document.querySelectorAll('.player-card').forEach(el=>el.classList.toggle('hidden',!el.dataset.playerName.includes(q))); }
 function sortPlayers() { const sort=document.getElementById('player-sort')?.value||'name';const players=[...data.players];players.sort((a,b)=>sort==='plays'?playerStats(b).plays-playerStats(a).plays:sort==='wins'?playerStats(b).wins-playerStats(a).wins:a.name.localeCompare(b.name));document.getElementById('player-grid').innerHTML=players.map(playerCard).join(''); }
 function exportData() { const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`la-ocapp-respaldo-${dateInputToday()}.json`;a.click();URL.revokeObjectURL(a.href);toast('Respaldo descargado.'); }
-async function importData(file) { try { const raw=JSON.parse(await file.text());if(!raw||!Array.isArray(raw.games)||!Array.isArray(raw.players)||!Array.isArray(raw.sessions))throw new Error('Formato inválido');if(!confirm('La importación reemplazará los datos actuales de este navegador. ¿Continuar?'))return;data={...emptyData(),...raw};saveData();render();toast('Respaldo importado.'); }catch{toast('No pudimos leer ese archivo JSON.');}finally{const input=document.getElementById('import-file');if(input)input.value='';} }
+async function importData(file) { try { const raw=JSON.parse(await file.text());if(!raw||!Array.isArray(raw.games)||!Array.isArray(raw.players)||!Array.isArray(raw.sessions))throw new Error('Formato inválido');if(!confirm('La importación reemplazará los datos actuales de este navegador. ¿Continuar?'))return;data={...emptyData(),...raw};data.teams ||= [];migrateLegacyTeamWins(data);saveData();render();toast('Respaldo importado.'); }catch{toast('No pudimos leer ese archivo JSON.');}finally{const input=document.getElementById('import-file');if(input)input.value='';} }
 function loadDemoData() { if(data.games.length||data.players.length||data.sessions.length)return;const ps=['Ana','Bruno','Cami','Dani'].map(name=>({id:uid(),name,note:'Jugador del grupo'}));const gs=[['Catan','competitive',3,4,'Estrategia',75,'#37415C','#181A2F',true],['Pandemic','cooperative',2,4,'Cooperativo',45,'#54162B','#242E49',false],['Azul','competitive',2,4,'Abstracto',40,'#B4182D','#54162B',false],['Dixit','competitive',3,6,'Creativo',30,'#FDAA81','#37415C',false]].map(([name,mode,minPlayers,maxPlayers,genre,duration,a,b,supportsTeams])=>({id:uid(),name,owner:'Biblioteca del grupo',mode,minPlayers,maxPlayers,minAge:8,duration,supportsTeams,genres:[genre],imageUrl:'',notes:'',colors:[a,b]}));data.players=ps;data.games=gs;data.sessions=[];saveData();render();toast('Ejemplo cargado. Podés editarlo o borrarlo.'); }
 
 // Mark edit forms so their submit handlers retain the entity id.
@@ -667,6 +829,6 @@ const originalGameForm=gameForm; gameForm=function(g={}){originalGameForm(g);if(
 const originalPlayerForm=playerForm; playerForm=function(p={}){originalPlayerForm(p);if(p.id)document.getElementById('player-form').dataset.id=p.id;};
 
 document.getElementById('header-add')?.addEventListener('click',newSessionForm);
-document.getElementById('bottom-add')?.addEventListener('click',newSessionForm);
+
 reconcileNicknameBoard();
 render();

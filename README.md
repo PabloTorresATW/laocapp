@@ -1,27 +1,28 @@
-# LA OCAPP — MVP 0.4 · ART DÉCO
+# LA OCAPP — MVP 0.5 · ART DÉCO
 
-Aplicación web móvil para administrar la ludoteca del grupo, registrar partidas, consultar estadísticas y conceder títulos humorísticos. Está desarrollada en HTML, CSS y JavaScript puro: **no requiere Python, Node.js, npm ni compilación**.
+Aplicación web móvil para administrar la ludoteca del grupo, registrar partidas, consultar estadísticas, llevar palmarés de equipos y conceder títulos humorísticos. Está desarrollada en HTML, CSS y JavaScript puro: **no requiere Python, Node.js, npm ni compilación**.
 
-## Novedades de la versión 0.4
+## Novedades de la versión 0.5
 
-- Nueva dirección visual Art Déco, con negro, carbón, verde profundo, oro y marrón: `#0A0A0A`, `#1E1F28`, `#244030`, `#BF9546` y `#734820`.
-- Bodoni Moda en titulares y encabezados, siempre en mayúsculas y peso regular. Segoe UI se conserva para el texto de lectura y los controles.
-- Composición geométrica de líneas, marcos y separadores; modales y tarjetas con esquinas rectas.
-- Banco rotativo de citas de cultura pop, deporte, videojuegos y autores clásicos. Las citas se alternan al cambiar de pantalla y cada vez que se abre un modal; incluyen enlaces a la fuente o referencia consultable.
-- Nueva sección **Apodos y distinciones**, con 21 títulos. Las distinciones de trayectoria se conservan al alcanzarlas; los títulos disputables cambian de titular cuando otra persona supera la marca estadística. Los empates conservan al titular actual.
-- Nuevas distinciones por biblioteca aportada, variedad de juegos, rachas de derrotas y empates, además de las ya existentes por partidas, victorias, cooperación y tiempo registrado.
-- Selector de opciones propio de La Ocapp para los campos desplegables, con navegación por teclado. Los controles nativos quedan ocultos como soporte del valor de formulario.
-- Modal de nueva partida con cronómetro opcional, controles de iniciar, pausar, reanudar y finalizar; se eliminan las sugerencias de comentarios.
-- Historial vertical, sin tabla horizontal ni desplazamiento lateral.
-- Animaciones de ocas al incorporar juegos y guardar partidas, con respeto por `prefers-reduced-motion`.
-- Caché PWA renovada para evitar que el navegador conserve los archivos de una versión anterior.
+- Se refuerza la jerarquía tipográfica: Bodoni Moda Semibold (600) en títulos y encabezados, siempre en mayúsculas; Segoe UI se conserva para el texto de lectura y los controles.
+- Se conserva la dirección Art Déco, con negro, carbón, verde profundo, oro y marrón: `#0A0A0A`, `#1E1F28`, `#244030`, `#BF9546` y `#734820`.
+- El botón de nueva partida permanece destacado en el encabezado móvil. Se elimina definitivamente el botón `+` de la navegación inferior.
+- Se pueden crear y editar equipos con nombre, emoji e integrantes desde la sección **Jugadores**.
+- Las victorias por equipo se registran una sola vez en el palmarés del equipo. No incrementan victorias, derrotas, rachas ni porcentaje de victoria individuales de sus integrantes.
+- Los juegos configurados para partidas por equipos muestran un contador específico de victorias por equipo tanto en las tarjetas de la ludoteca como en la ficha del juego.
+- El historial permite editar las actas guardadas. Al corregir fecha, juego, participantes, ganador, equipo, duración o comentario, las estadísticas y los títulos se recalculan.
+- El banco rotativo se amplía a **105 citas** con **83 atribuciones** entre figuras públicas, autores y personajes de ficción. Se alternan en las secciones y en los modales; cada registro incorpora una fuente o referencia consultable.
+- Se conserva la migración de victorias por equipo antiguas: los registros previos sin identificador de equipo se convierten en equipos históricos, utilizando el nombre y la instantánea de integrantes disponible.
+- La migración se persiste en el primer arranque que detecta actas antiguas, para que los identificadores de los equipos históricos permanezcan estables entre aperturas.
+- Caché PWA renovada para que el navegador solicite los archivos de la nueva versión.
 
 ## Funcionalidades incluidas
 
 - Catálogo de juegos: alta, edición, búsqueda, filtros, etiquetas, propietario, número de jugadores, modalidad, equipos, edad, duración estimada, imagen por URL y notas.
-- Jugadores: alta, edición, perfiles, estadísticas y títulos personales.
+- Jugadores: alta, edición, perfiles, estadísticas, títulos y equipos.
+- Equipos: nombre, emoji, integrantes y contador de victorias colectivas.
 - Partidas: fecha, juego, participantes, cronómetro opcional, resultado individual/grupal/por equipos y comentario libre.
-- Historial de partidas en tarjetas verticales responsive.
+- Historial vertical: consulta, detalle, edición y eliminación de partidas.
 - Sorteo aleatorio.
 - Recomendaciones por cantidad de jugadores, modalidad, duración y frecuencia de uso.
 - Estadísticas generales y rankings.
@@ -29,20 +30,32 @@ Aplicación web móvil para administrar la ludoteca del grupo, registrar partida
 - Importación/exportación de respaldo JSON.
 - PWA instalable y caché básica para abrir la interfaz sin conexión.
 
+## Atribuciones incluidas en el banco de citas
+
+El campo de atribución de la aplicación incluye personajes ficticios, personas reales y autores. La siguiente relación reproduce todos los nombres que aparecen como atribución en la interfaz (orden alfabético):
+
+Ahsoka Tano, Albus Dumbledore, Alexandre Dumas, Alfred Pennyworth, Andrew Carnegie, Anton Ego, Aristóteles, Billie Jean King, Bing Bong, Booker T. Washington, Boss Nass, Buzz Lightyear, Capitán América, Capitán Holt, Chef Gusteau, Dani Rojas, Dory, Dwight Schrute, Effie Trinket, El Cuarto Doctor, El Decimotercer Doctor, El Décimo Doctor, El Undécimo Doctor, Ellie, Esopo, G-Man, Gandalf, Geralt de Rivia, GLaDOS, Groot, Han Solo, Helen Keller, Henry Ford, Iago, Jar Jar Binks, Jefe Maestro, John Donne, John Wooden, Ken Blanchard, Kuiil, La Armera, Lao-Tsé, LeBron James, Leia Organa, Lewis Carroll, Louisa May Alcott, Luke Skywalker, Mace Windu, Maestro Oogway, Marco Aurelio, Margaret Mead, Michael Jordan, Mike Wazowski, Mufasa, Mérida, Nani Pelekai, Obi-Wan Kenobi, Once / Eleven, Oscar Wilde, Padmé Amidala, Patches O’Houlihan, Phil Jackson, Qui-Gon Jinn, Rafiki, Ralph Waldo Emerson, Robert G. Ingersoll, Rocky Balboa, Ron Swanson, Ruby Sunday, Samwise Gamgee, Serena Williams, Sora, Spider-Man, Steve Jobs, Stitch, Susan Foreman, Ted Lasso, Tyrion Lannister, Tío Iroh, Vince Lombardi, Walt Disney, William Shakespeare, Yoda.
+
+Las citas se muestran en español; algunas son traducciones propias o adaptaciones breves. El enlace **FUENTE** de cada placa permite consultar la referencia asociada. Las atribuciones corresponden a los personajes o figuras que pronuncian o a quienes se atribuyen las frases, no necesariamente a los guionistas o autores materiales de cada obra.
+
 ## Sistema de apodos
 
-La sección **Apodos** presenta todos los títulos disponibles, su requisito, titular actual y aspirantes. Hay dos clases:
+La sección **Apodos** presenta los títulos disponibles, su requisito, titular actual y aspirantes. Hay dos clases:
 
 - **Distinciones de trayectoria:** se incorporan al expediente personal cuando se alcanza el requisito y no se pierden si luego cambia la estadística.
 - **Títulos disputables:** pertenecen a quien lidera la estadística correspondiente. Para obtener uno que ya tiene otra persona hay que superar su marca; un empate no lo transfiere.
 
-`EL ANFITRIÓN` y `EL COLECCIONISTA` utilizan el campo **Biblioteca / propietario** de cada juego. Para que cuenten, escribí el nombre del jugador exactamente como figura en el registro de jugadores.
-
 La titularidad se recalcula cuando se guarda una partida o se guarda otro cambio. El libro de traspasos registra las sucesiones.
+
+## Victorias por equipos
+
+Los equipos se crean y administran desde **Jugadores → Los equipos de la casa**. Cada formación tiene nombre, emoji y una lista de integrantes. Para asignar una victoria a un equipo, el juego debe admitir equipos y sus integrantes registrados deben estar presentes en la partida.
+
+Una victoria de equipo incrementa en una unidad el contador del equipo ganador y el contador de victorias por equipo del juego. No se contabiliza como victoria o derrota individual para ninguno de sus integrantes; tampoco modifica sus rachas ni sus porcentajes personales. Los datos históricos migrados conservan su etiqueta de equipo y su contador colectivo.
 
 ## Citas
 
-Las citas rotan en las cabeceras de las secciones y en los modales. La frase de **Nueva partida** cambia cada vez que abrís ese modal. El enlace `FUENTE` permite consultar la referencia asociada. Algunas citas se presentan traducidas al español para mantener un solo idioma en la interfaz.
+Las citas rotan en las cabeceras de las secciones y en los modales. La frase de **Nueva partida** cambia cada vez que abrís ese modal. El enlace `FUENTE` permite consultar la referencia asociada. Algunas citas se presentan traducidas o adaptadas al español para mantener un solo idioma en la interfaz.
 
 Bodoni Moda se carga desde Google Fonts cuando hay conexión. Si no puede descargarse, el navegador utiliza Bodoni/Georgia como alternativa. El cuerpo de texto utiliza Segoe UI o una fuente de sistema equivalente.
 
@@ -75,7 +88,7 @@ GitHub Pages aloja los archivos de la web, pero no es una base de datos. Para co
 
 ## Próxima etapa: sincronización con Supabase
 
-El archivo `SUPABASE_SCHEMA.sql` es un punto de partida e incluye los datos de partidas y duración. Antes de conectar el frontend hay que definir cómo entrarán los integrantes del grupo y aplicar políticas RLS. Nunca debe colocarse una clave `secret` o `service_role` en HTML o JavaScript.
+El archivo `SUPABASE_SCHEMA.sql` es un punto de partida e incluye juegos, jugadores, equipos y resultados. Antes de conectar el frontend hay que definir cómo entrarán los integrantes del grupo y aplicar políticas RLS. Nunca debe colocarse una clave `secret` o `service_role` en HTML o JavaScript.
 
 ## Estructura
 

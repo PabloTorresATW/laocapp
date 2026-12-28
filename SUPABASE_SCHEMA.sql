@@ -21,6 +21,22 @@ create table if not exists public.players (
   unique (group_id, name)
 );
 
+
+create table if not exists public.teams (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.groups(id) on delete cascade,
+  name text not null,
+  emoji text not null default '🏆',
+  created_at timestamptz not null default now(),
+  unique (group_id, name)
+);
+
+create table if not exists public.team_members (
+  team_id uuid not null references public.teams(id) on delete cascade,
+  player_id uuid not null references public.players(id) on delete restrict,
+  primary key (team_id, player_id)
+);
+
 create table if not exists public.games (
   id uuid primary key default gen_random_uuid(),
   group_id uuid not null references public.groups(id) on delete cascade,
@@ -51,7 +67,9 @@ create table if not exists public.game_sessions (
   outcome text not null default 'none' check (outcome in ('victory','group-win','team-win','defeat','draw','none')),
   winner_type text check (winner_type in ('player','team','group')),
   winner_player_id uuid references public.players(id) on delete set null,
+  winner_team_id uuid references public.teams(id) on delete set null,
   winner_label text,
+  winner_emoji text,
   notes text,
   created_at timestamptz not null default now()
 );
@@ -73,6 +91,8 @@ create index if not exists session_players_player_idx on public.session_players(
 
 alter table public.groups enable row level security;
 alter table public.players enable row level security;
+alter table public.teams enable row level security;
+alter table public.team_members enable row level security;
 alter table public.games enable row level security;
 alter table public.game_sessions enable row level security;
 alter table public.session_players enable row level security;

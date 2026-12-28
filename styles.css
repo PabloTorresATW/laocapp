@@ -205,3 +205,68 @@ h1,h2,h3,h4,h5,h6{text-wrap:balance}
 }
 @media(max-width:380px){.bottom-item small{font-size:6px}.page-heading h1{font-size:24px}.quote-plaque.compact .quote-source{display:none}.player-grid{grid-template-columns:1fr}.title-grid{grid-template-columns:1fr}.title-card>p{min-height:0}.modal .form-grid{grid-template-columns:1fr}.modal .form-field.full{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.goose-stamp,.hero-goose,.timer-clock,.goose-pop-bird{animation:none!important}}
+
+
+/* LA OCAPP 0.5 — refinamiento tipográfico, heráldico y de equipos */
+:root{--ink:#0A0A0A;--charcoal:#1E1F28;--green:#244030;--gold:#BF9546;--umber:#734820}
+.page-heading h1,.section-head h2,.modal-head h2,.hero h2,.game-card h3,.detail-head h2,.title-card h3,.setting-card h3,.panel-title h3,.quick-card strong,.nickname-intro h2,.title-challenge-detail h3,.history-game-copy strong{
+  font-family:"Bodoni Moda",Georgia,serif!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.055em;line-height:1.08
+}
+.page-heading h1{letter-spacing:.105em;font-size:clamp(28px,3.4vw,42px)}
+.section-head h2,.panel-title h3{letter-spacing:.09em}
+.modal-head h2{letter-spacing:.075em}
+.game-card h3,.history-game-copy strong,.detail-head h2{letter-spacing:.045em}
+.avatar-button{
+  width:auto!important;min-width:116px;height:43px;padding:5px 12px!important;display:flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid var(--gold)!important;outline:1px solid rgba(191,149,70,.32);outline-offset:3px;
+  border-radius:0!important;background:linear-gradient(135deg,#244030,#171a17)!important;color:#F3E8CE!important;
+  box-shadow:inset 0 0 0 1px rgba(191,149,70,.12),0 7px 20px rgba(0,0,0,.32)!important;cursor:pointer;
+}
+.avatar-button>span{font-family:"Bodoni Moda",Georgia,serif;font-size:27px;line-height:1;color:var(--gold);font-weight:600}
+.avatar-button>small{font-size:8px;line-height:1.25;letter-spacing:.13em;font-weight:600;color:#F3E8CE;white-space:nowrap}
+.avatar-button:hover{background:linear-gradient(135deg,#31583e,#1d211c)!important;box-shadow:0 0 0 1px rgba(191,149,70,.25),0 9px 24px rgba(0,0,0,.45)!important}
+.avatar-button:active{transform:translateY(1px)}
+.team-cabinet{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);position:relative}
+.team-cabinet:before{content:"✦";position:absolute;top:-8px;left:50%;transform:translateX(-50%);padding:0 10px;background:var(--bg);color:var(--gold);font-size:12px}
+.team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.team-card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0;padding:14px;background:linear-gradient(120deg,rgba(36,64,48,.36),#141513 65%);border:1px solid var(--line-strong);position:relative}
+.team-card:after{content:"";position:absolute;inset:4px;border:1px solid rgba(191,149,70,.12);pointer-events:none}
+.team-card-emblem{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--gold);outline:1px solid rgba(191,149,70,.2);outline-offset:2px;font-size:22px;background:#10110f}
+.team-card-copy{min-width:0}.team-card-copy h3{font-family:"Bodoni Moda",Georgia,serif;font-size:16px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--cream);margin:0 0 4px;overflow-wrap:anywhere}
+.team-card-copy>p{font-size:9px;color:var(--muted);line-height:1.5;margin:0;overflow-wrap:anywhere}
+.team-card-stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;color:var(--muted-2);font-size:7px;letter-spacing:.11em;text-transform:uppercase}
+.team-card-stats strong{font-family:"Bodoni Moda",Georgia,serif;font-size:16px;color:var(--gold);font-weight:600;margin-right:3px}
+.team-empty{text-align:center;padding:24px 17px;border:1px dashed var(--line-strong);background:rgba(36,64,48,.13)}
+.team-empty-mark{display:block;color:var(--gold);font-size:25px;margin-bottom:9px}
+.team-empty>strong{font-family:"Bodoni Moda",Georgia,serif;font-size:15px;font-weight:600;letter-spacing:.065em;color:var(--cream)}
+.team-empty p{font-size:10px;line-height:1.6;color:var(--muted);max-width:520px;margin:9px auto 14px}
+.emoji-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.emoji-choice{min-height:43px;border:1px solid var(--line);background:#11120f;color:var(--cream);font-size:21px;cursor:pointer;border-radius:0}
+.emoji-choice.selected,.emoji-choice:hover{border-color:var(--gold);background:rgba(191,149,70,.12);box-shadow:inset 0 0 0 1px rgba(191,149,70,.18)}
+.team-win-chip{margin-top:8px;border-top:1px solid rgba(191,149,70,.25);padding-top:7px;color:#d8b96c;font-size:7px;letter-spacing:.12em;font-weight:600}
+.inline-link{display:inline;border:0;border-bottom:1px solid var(--gold);background:none;color:#dfbd6e;padding:0 2px;font-size:inherit;cursor:pointer}
+.history-actions{display:flex;gap:3px;flex:0 0 auto}
+.history-actions .icon-btn{border:1px solid var(--line);color:var(--gold);width:34px;height:34px;border-radius:0}
+.history-actions .icon-btn:hover{background:rgba(191,149,70,.12);border-color:var(--gold)}
+.detail-stats{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+.detail-stat{border-radius:0}
+@media(max-width:720px){
+ .avatar-button{min-width:103px;height:40px;padding:4px 8px!important;gap:5px}
+ .avatar-button>span{font-size:24px}.avatar-button>small{font-size:7px}
+ .team-grid{grid-template-columns:1fr}
+ .team-card{grid-template-columns:42px minmax(0,1fr) auto;padding:12px;gap:10px}
+ .team-card-emblem{width:38px;height:38px;font-size:20px}
+ .team-card-copy h3{font-size:14px}
+ .team-card-stats{gap:9px}
+ .emoji-picker{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .team-cabinet .section-head{align-items:flex-start;gap:10px}
+ .team-cabinet .section-head .btn{font-size:8px;padding:8px}
+}
+
+
+/* Final hierarchy and mobile navigation refinements */
+h1,h2,h3,h4,h5,h6{font-family:"Bodoni Moda",Georgia,serif!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.055em}
+.page-heading .heading-actions [data-action="new-session"]{display:none}
+.bottom-add{display:none!important}
+.bottom-nav{justify-content:space-around}
+.bottom-nav .bottom-item{flex:1;min-width:0}
