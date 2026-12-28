@@ -1,4 +1,4 @@
-# LA OCAPP 0.7.1 — ART DÉCO · SUPABASE CONECTADO · PWA
+# LA OCAPP 0.7.3 — ART DÉCO · SUPABASE CONECTADO · PWA
 
 Aplicación web móvil de HTML, CSS y JavaScript. No necesita Python, Node, npm ni compilación.
 
@@ -57,3 +57,12 @@ Antes de crear la ludoteca compartida, descargá un JSON desde **Datos y ajustes
 ## Acceso móvil a Datos y ajustes
 
 En la versión 0.7.2, tocar el logotipo de LA OCAPP en la cabecera móvil abre directamente **Datos y ajustes**. El mismo acceso está disponible desde el logotipo de la barra lateral en escritorio. Se actualizó la caché del service worker para que GitHub Pages distribuya la modificación.
+
+
+## Acceso móvil y diagnóstico PWA 0.7.3
+
+- La cabecera móvil incluye un botón **CUENTA** que abre directamente el acceso de Supabase. La pantalla de Inicio también presenta un acceso destacado cuando no hay sesión.
+- En Datos y ajustes, el formulario de inicio/creación de cuenta aparece antes de los datos del proyecto.
+- La sección **Instalar La Ocapp** muestra una comprobación de HTTPS, manifiesto, iconos de 192/512 px y service worker. Si Chrome no ofrece el diálogo de instalación, el diagnóstico ayuda a distinguir problemas técnicos de los criterios de decisión del navegador.
+- El manifiesto declara explícitamente `prefer_related_applications: false`, añade un icono maskable de 512 px y accesos directos a Nueva partida y Ludoteca.
+- El botón personalizado de instalación solo puede abrir el diálogo nativo cuando Chrome emite `beforeinstallprompt` (o soporta la Web Install API); una web no puede forzar la instalación ni convertir un acceso directo en WebAPK.

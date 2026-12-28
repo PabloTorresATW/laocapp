@@ -65,3 +65,12 @@ Si aparece **CONFLICTO PENDIENTE**, descargá primero la copia local para conser
 ## 8. Respaldo y recuperación
 
 Usá **Datos y ajustes → Descargar respaldo** antes de cambios importantes. El primer dispositivo crea el grupo con sus datos locales; quien se une a un grupo recibe el estado común y reemplaza su estado de trabajo activo en ese navegador.
+
+
+## Acceso desde celulares (versión 0.7.3)
+
+En la cabecera móvil aparece **CUENTA**. También aparece un botón **INICIAR SESIÓN** en Inicio cuando no hay una cuenta activa. Ambos llevan al formulario de acceso, ahora situado al comienzo de Datos y ajustes.
+
+## Instalación PWA
+
+La sección **Instalar La Ocapp** incluye un diagnóstico de HTTPS, manifiesto, iconos y service worker. Si los requisitos técnicos están correctos pero Chrome no ofrece instalación, el navegador todavía no ha habilitado el evento de instalación para ese origen/dispositivo. Chrome controla esa decisión; el sitio no puede forzarla.

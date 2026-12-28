@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="La Ocapp" />
   <meta name="description" content="La Ocapp: ludoteca, cronómetro, resultados y estadísticas de tu grupo." />
   <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <link rel="icon" href="assets/ocapp-icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/ocapp-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,7 +43,7 @@
     <main class="main-content">
       <header class="mobile-header">
         <a class="brand compact" href="#ajustes" data-view="ajustes" title="Abrir datos y ajustes" aria-label="Abrir datos y ajustes de La Ocapp"><span class="brand-mark" aria-hidden="true">🪿</span><strong>LA OCAPP</strong><span class="brand-settings-indicator" aria-hidden="true">⚙</span></a>
-        <div class="mobile-header-actions"><button class="header-install" id="header-install" data-action="install-app" aria-label="Instalar La Ocapp" hidden><span>↓</span><small>INSTALAR</small></button><button class="avatar-button" id="header-add" aria-label="Iniciar nueva partida"><span>＋</span><small>NUEVA PARTIDA</small></button></div>
+        <div class="mobile-header-actions"><button class="header-account" id="header-account" data-view="ajustes" aria-label="Abrir cuenta e iniciar sesión"><span>♙</span><small>CUENTA</small></button><button class="header-install" id="header-install" data-action="install-app" aria-label="Instalar La Ocapp" hidden><span>↓</span><small>INSTALAR</small></button><button class="avatar-button" id="header-add" aria-label="Iniciar nueva partida"><span>＋</span><small>NUEVA PARTIDA</small></button></div>
       </header>
       <div class="page-wrap">
         <div id="app" aria-live="polite"></div>
@@ -65,7 +66,14 @@
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+      window.addEventListener('load', () => {
+        const workerUrl = new URL('./sw.js', document.baseURI);
+        const workerScope = new URL('./', document.baseURI).pathname;
+        navigator.serviceWorker.register(workerUrl.href, { scope: workerScope, updateViaCache: 'none' })
+          .then(() => navigator.serviceWorker.ready)
+          .then(() => { if (typeof checkPwaReadiness === 'function') checkPwaReadiness(false); })
+          .catch(error => { console.error('Service worker:', error); if (typeof checkPwaReadiness === 'function') checkPwaReadiness(false); });
+      });
     }
   </script>
 </body>

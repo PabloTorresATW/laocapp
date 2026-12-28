@@ -20,6 +20,7 @@ let cloudConflict = false;
 let cloudChannel = null;
 let deferredInstallPrompt = null;
 let appInstalled = false;
+let pwaInstallDiagnostics = { status: 'Pendiente de comprobación', checks: [] };
 const emptyData = () => ({ games: [], players: [], teams: [], sessions: [], nicknameAchievements: {}, nicknameBoard: { holders: {}, history: [] }, createdAt: new Date().toISOString() });
 let data = loadData();
 let currentView = 'inicio';
@@ -410,7 +411,7 @@ async function initializeCloud() {
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') setTimeout(()=>initializeUserGroups().catch(err=>{console.error(err);toast('No se pudo abrir la ludoteca compartida.');}),0);
       if (currentView === 'ajustes') render();
     });
-    if (currentView === 'ajustes') render();
+    render();
   } catch (error) {
     console.error(error);
     toast(error.message || 'No se pudo inicializar Supabase.');
@@ -505,9 +506,9 @@ function updateCloudBadge() {
 function renderCloudSettings() {
   const config = readSupabaseConfig();
   if (!config) return `<section class="setting-card cloud-setup-card"><h3>LA LUDOTECA COMPARTIDA</h3><p>La configuración de conexión no pudo validarse. La ludoteca local sigue disponible, pero la sincronización no está activa.</p><p class="form-hint">Revisá las constantes SUPABASE_PROJECT_URL y SUPABASE_PUBLISHABLE_KEY en app.js. Nunca introduzcas una clave secreta en el navegador.</p></section>`;
-  const authMarkup = !supabaseUser ? `<section class="setting-card"><h3>ACCESO DEL GRUPO</h3><p>Cada amigo tendrá su propio acceso. El nombre del jugador en las partidas sigue siendo un registro del grupo, no una cuenta.</p><div class="form-field"><label for="cloud-email">CORREO ELECTRÓNICO</label><input id="cloud-email" type="email" autocomplete="email" placeholder="vos@ejemplo.com"></div><div class="form-field"><label for="cloud-password">CONTRASEÑA</label><input id="cloud-password" type="password" minlength="8" autocomplete="current-password" placeholder="Mínimo 8 caracteres"></div><div class="cloud-actions"><button class="btn primary" data-action="cloud-sign-in">INICIAR SESIÓN</button><button class="btn" data-action="cloud-sign-up">CREAR CUENTA</button></div></section>` : `<section class="setting-card"><h3>SESIÓN</h3><p>Autenticado como <strong>${esc(supabaseUser.email || 'usuario')}</strong>.</p><button class="btn" data-action="cloud-sign-out">CERRAR SESIÓN</button></section>`;
+  const authMarkup = !supabaseUser ? `<section class="setting-card cloud-auth-card" id="cloud-access-card"><h3>ACCESO DEL GRUPO</h3><p>Cada amigo tendrá su propio acceso. El nombre del jugador en las partidas sigue siendo un registro del grupo, no una cuenta.</p><div class="form-field"><label for="cloud-email">CORREO ELECTRÓNICO</label><input id="cloud-email" type="email" autocomplete="email" placeholder="vos@ejemplo.com"></div><div class="form-field"><label for="cloud-password">CONTRASEÑA</label><input id="cloud-password" type="password" minlength="8" autocomplete="current-password" placeholder="Mínimo 8 caracteres"></div><div class="cloud-actions"><button class="btn primary" data-action="cloud-sign-in">INICIAR SESIÓN</button><button class="btn" data-action="cloud-sign-up">CREAR CUENTA</button></div></section>` : `<section class="setting-card cloud-auth-card" id="cloud-access-card"><h3>SESIÓN</h3><p>Autenticado como <strong>${esc(supabaseUser.email || 'usuario')}</strong>.</p><button class="btn" data-action="cloud-sign-out">CERRAR SESIÓN</button></section>`;
   const groupMarkup = !supabaseUser ? '' : supabaseGroupId ? `<section class="setting-card cloud-group-card"><h3>${esc(supabaseGroupName || 'LUDOTECA COMPARTIDA')}</h3><p id="cloud-connection-status">${cloudConflict?'CONFLICTO PENDIENTE':`SINCRONIZADO · REV. ${cloudRevision}`}</p><div class="cloud-actions"><button class="btn" data-action="cloud-sync-now">SINCRONIZAR AHORA</button>${supabaseInviteCode?`<button class="btn primary" data-action="cloud-copy-invite">COPIAR INVITACIÓN · ${esc(supabaseInviteCode)}</button>`:''}</div>${cloudConflict?`<p class="form-hint">Tus cambios locales están guardados en una copia separada. Descargala antes de recargar la versión compartida.</p><div class="cloud-actions"><button class="btn" data-action="cloud-download-conflict">DESCARGAR CAMBIOS LOCALES</button><button class="btn primary" data-action="cloud-reload">RECARGAR DATOS COMPARTIDOS</button></div>`:`<p class="form-hint">Compartí el código de invitación con tus amigos. Los cambios se sincronizan automáticamente; si dos personas editan al mismo tiempo, la app evita sobrescribir silenciosamente el trabajo de la otra.</p>`}</section>` : `<section class="setting-card cloud-group-card"><h3>CONSTITUIR LA MESA</h3><p>Creá una nueva ludoteca compartida con los datos que ya guardaste en este navegador, o incorporate con un código que te haya enviado otro integrante.</p><div class="form-field"><label for="cloud-group-name">NOMBRE DEL GRUPO</label><input id="cloud-group-name" maxlength="70" value="La ludoteca" placeholder="Ej. Los jueves de mesa"></div><button class="btn primary" data-action="cloud-create-group">CREAR LUDOTECA Y SUBIR MIS DATOS</button><div class="divider"></div><div class="form-field"><label for="cloud-join-code">CÓDIGO DE INVITACIÓN</label><input id="cloud-join-code" maxlength="16" placeholder="ABC123XYZ9" autocomplete="off"></div><button class="btn" data-action="cloud-join-group">UNIRME A UNA LUDOTECA</button></section>`;
-  return `<section class="setting-card cloud-config-card"><h3>PROYECTO SUPABASE</h3><p>Conectado mediante configuración de código a <strong>${esc(config.url)}</strong>. La clave publishable se incluye en app.js.</p></section>${authMarkup}${groupMarkup}`;
+  return `${authMarkup}${groupMarkup}<section class="setting-card cloud-config-card"><h3>PROYECTO SUPABASE</h3><p>Conectado mediante configuración de código a <strong>${esc(config.url)}</strong>. La clave publishable se incluye en app.js.</p><p class="form-hint">El acceso individual se administra aquí; el código de invitación vincula cada cuenta con la misma ludoteca.</p></section>`;
 }
 function downloadConflictBackup() {
   const raw = localStorage.getItem(SUPABASE_CONFLICT_KEY);
@@ -680,7 +681,7 @@ function quoteMarkup(scope='general',compact=false) {
   return `<aside class="quote-plaque ${compact?'compact':''}"><span class="quote-mark" aria-hidden="true">“</span><div class="quote-content"><p>${esc(q.text)}</p><div class="quote-credit">— ${esc(q.by)} <span>${esc(q.work)}</span></div></div>${q.url?`<a class="quote-source" href="${esc(q.url)}" target="_blank" rel="noopener noreferrer" aria-label="Consultar referencia de la cita">FUENTE ↗</a>`:''}</aside>`;
 }
 
-function navSet(view) { currentView=view; recommendation=null; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function navSet(view) { currentView=view; recommendation=null; render(); window.scrollTo({top:0,behavior:'smooth'}); if(view==='ajustes') setTimeout(()=>{document.getElementById('cloud-access-card')?.scrollIntoView({behavior:'smooth',block:'start'});checkPwaReadiness(false);},100); }
 
 function render() {
   const app=document.getElementById('app');
@@ -696,7 +697,7 @@ function renderHome() {
   const last=recentSessions(1)[0];
   const heroAction=nGames?`<button class="btn" data-action="new-session">＋ Iniciar partida</button>`:`<button class="btn" data-action="add-game">＋ Cargar primer juego</button>`;
   const top=topGames(4);
-  return `${pageHeading('LA LUDOTECA DEL GRUPO','La mesa está dispuesta','Inventario, memoria y ceremonial estadístico de la mesa.',`<button class="btn primary" data-action="new-session">＋ Nueva partida</button>`)}
+  return `${pageHeading('LA LUDOTECA DEL GRUPO','La mesa está dispuesta','Inventario, memoria y ceremonial estadístico de la mesa.',`<button class="btn primary" data-action="new-session">＋ Nueva partida</button>`)}${!supabaseUser ? `<section class="account-entry-banner"><div><span class="account-entry-kicker">ACCESO A LA MESA</span><strong>La ludoteca compartida espera su credencial.</strong><small>Iniciá sesión o creá tu cuenta para sincronizar juegos y partidas con el grupo.</small></div><button class="btn primary" data-view="ajustes">INICIAR SESIÓN ↗</button></section>` : ''}
     <section class="hero"><div class="hero-copy"><span class="hero-kicker">LA OCAPP · ARCHIVO DE LA MESA</span><h2 class="ceremony-motto">${CEREMONY_MOTTO_FOR_VISIT}</h2><p>Un inventario, una memoria compartida y el debido reconocimiento de cada hazaña.</p>${heroAction}</div><div class="hero-decoration"><div class="goose-stamp">🪿</div><span class="hero-goose goose-one">🪿</span><span class="hero-goose goose-two">🪿</span></div></section>
     <div class="stats-grid">${statCard('Juegos en la ludoteca',nGames,'En el inventario','▤')}${statCard('Partidas registradas',played,'Historial acumulado','◷')}${statCard('Jugadores',nPlayers,'En la tabla','♙')}${statCard('Última partida',last?fmtDate(last.date):'—',last?esc(gameById(last.gameId)?.name||'Juego eliminado'):'Sin registros','✦')}</div>
     <div class="section-head"><div><h2>Elegí el próximo movimiento</h2><p>La suerte, los datos o una incorporación nueva.</p></div></div>
@@ -781,11 +782,11 @@ function renderStats() {
 }
 function renderSettings() {
   return `${pageHeading('CONFIGURACIÓN','Datos y ajustes','El archivo local, su conservación y las operaciones de traslado.')}
-    <div class="settings-grid">${renderCloudSettings()}<section class="setting-card"><h3>INSTALAR LA OCAPP</h3><p>Agregá La Ocapp a la pantalla de inicio para abrirla como una aplicación, sin buscar la dirección cada vez.</p><button class="btn primary" data-action="install-app">INSTALAR / AÑADIR A INICIO</button><p class="form-hint">En Android, Chrome puede abrir el diálogo de instalación. En iPhone o cuando el navegador no ofrezca ese diálogo, usá el menú Compartir o ⋮ del navegador.</p></section><section class="setting-card"><h3>EXPORTAR DATOS</h3><p>Descargá una copia en formato JSON con juegos, jugadores y partidas. Es útil como respaldo o para mover los datos a otro dispositivo.</p><button class="btn" data-action="export-data">↓ DESCARGAR RESPALDO</button></section>
+    <div class="settings-grid">${renderCloudSettings()}<section class="setting-card"><h3>INSTALAR LA OCAPP</h3><p>Agregá La Ocapp a la pantalla de inicio para abrirla como una aplicación independiente.</p><button class="btn primary" data-action="install-app">INSTALAR LA OCAPP</button><div class="pwa-diagnostics" id="pwa-diagnostics" aria-live="polite"><p>Comprobando los requisitos de instalación…</p></div><button class="btn" data-action="check-pwa">COMPROBAR REQUISITOS</button><p class="form-hint">Chrome solo ofrece instalación completa cuando reconoce el manifiesto, el sitio seguro y el service worker. Si no habilita la instalación, puede ofrecer únicamente un acceso directo.</p></section><section class="setting-card"><h3>EXPORTAR DATOS</h3><p>Descargá una copia en formato JSON con juegos, jugadores y partidas. Es útil como respaldo o para mover los datos a otro dispositivo.</p><button class="btn" data-action="export-data">↓ DESCARGAR RESPALDO</button></section>
     <section class="setting-card"><h3>IMPORTAR DATOS</h3><p>Recuperá un respaldo JSON de La Ocapp. La importación reemplaza los datos que estén guardados actualmente en este navegador.</p><button class="btn" data-action="import-data">↑ IMPORTAR RESPALDO</button><input id="import-file" type="file" accept="application/json,.json" class="hidden"></section>
     <section class="setting-card"><h3>CARGAR DATOS DE EJEMPLO</h3><p>Probá la aplicación con algunos juegos ficticios. Solo se habilita cuando la ludoteca está vacía.</p><button class="btn" data-action="demo-data" ${data.games.length||data.players.length||data.sessions.length?'disabled':''}>CARGAR EJEMPLO</button></section>
     <section class="setting-card"><h3>BORRAR DATOS LOCALES</h3><p>Eliminá todos los juegos, jugadores y partidas de este navegador. Antes, descargá un respaldo si querés conservarlos.</p><button class="btn danger" data-action="reset-data">BORRAR TODOS LOS DATOS</button></section></div>
-    <div class="panel" style="margin-top:16px"><div class="panel-title"><h3>SOBRE ESTA VERSIÓN</h3><span>0.7.0 · ART DÉCO</span></div><p class="muted" style="font-size:11px;line-height:1.6;margin:0">La Ocapp conserva una copia local y, cuando hay una ludoteca conectada, sincroniza un archivo compartido con Supabase. GitHub Pages publica la interfaz; Supabase gestiona las cuentas, las invitaciones y los datos del grupo. Los juegos se incorporan manualmente y se sincronizan entre los dispositivos de los integrantes del grupo.</p></div>`;
+    <div class="panel" style="margin-top:16px"><div class="panel-title"><h3>SOBRE ESTA VERSIÓN</h3><span>0.7.3 · ART DÉCO</span></div><p class="muted" style="font-size:11px;line-height:1.6;margin:0">La Ocapp conserva una copia local y, cuando hay una ludoteca conectada, sincroniza un archivo compartido con Supabase. GitHub Pages publica la interfaz; Supabase gestiona las cuentas, las invitaciones y los datos del grupo. Los juegos se incorporan manualmente y se sincronizan entre los dispositivos de los integrantes del grupo.</p></div>`;
 }
 
 function enhanceSelects(scope=document) {
@@ -1095,6 +1096,7 @@ document.addEventListener('click', e=>{
     case 'demo-data': loadDemoData(); break;
     case 'cloud-sign-in': case 'cloud-sign-up': case 'cloud-sign-out': case 'cloud-create-group': case 'cloud-join-group': case 'cloud-sync-now': case 'cloud-reload': case 'cloud-download-conflict': case 'cloud-copy-invite': handleCloudAction(action); break;
     case 'install-app': installLaOcapp(); break;
+    case 'check-pwa': checkPwaReadiness(true); break;
   }
 });
 document.addEventListener('submit', e=>{
@@ -1209,7 +1211,60 @@ function updateInstallButton() {
   const ua = navigator.userAgent || '';
   const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
   const isAndroid = /Android/i.test(ua);
-  button.hidden = isStandaloneApp() || !(supportsWebInstall() || deferredInstallPrompt || isAndroid || isIOS);
+  button.hidden = isStandaloneApp() || !(supportsWebInstall() || deferredInstallPrompt || isIOS);
+}
+async function checkPwaReadiness(showToast=false) {
+  const panel = document.getElementById('pwa-diagnostics');
+  const checks = [];
+  const add = (label, ok, detail='') => checks.push({label, ok, detail});
+  add('HTTPS / contexto seguro', window.isSecureContext, window.location.protocol);
+  let manifest = null;
+  try {
+    const link = document.querySelector('link[rel="manifest"]');
+    if (!link) throw new Error('No hay enlace al manifiesto.');
+    const response = await fetch(link.href, {cache:'no-store'});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    add('Redirección del manifiesto', !response.redirected, response.redirected ? response.url : 'Sin redirecciones');
+    const manifestMime = response.headers.get('content-type') || 'Sin Content-Type';
+    add('MIME JSON del manifiesto', /json/i.test(manifestMime), manifestMime);
+    manifest = await response.json();
+    add('Manifiesto accesible', true, link.href);
+    add('Nombre y nombre corto', Boolean(manifest.name && manifest.short_name));
+    const start = new URL(manifest.start_url || './', link.href);
+    const scope = new URL(manifest.scope || './', link.href);
+    add('Inicio y alcance válidos', start.origin === location.origin && scope.origin === location.origin && start.href.startsWith(scope.href), manifest.display || 'sin display');
+    add('Modo de aplicación', ['standalone','fullscreen','minimal-ui'].includes(manifest.display) || (manifest.display_override||[]).some(x=>['standalone','fullscreen','minimal-ui'].includes(x)), manifest.display || 'no definido');
+    const required = [192,512];
+    for (const size of required) {
+      const found = (manifest.icons||[]).some(icon => String(icon.sizes||'').split(/\s+/).includes(`${size}x${size}`) && (icon.purpose||'any').split(/\s+/).includes('any'));
+      let ok = found;
+      if (found) {
+        const icon = (manifest.icons||[]).find(item=>String(item.sizes||'').split(/\s+/).includes(`${size}x${size}`) && (item.purpose||'any').split(/\s+/).includes('any'));
+        const iconResponse = await fetch(new URL(icon.src, link.href), {cache:'no-store'});
+        ok = iconResponse.ok;
+      }
+      add(`Icono PNG ${size}×${size}`, ok);
+    }
+  } catch (error) {
+    add('Manifiesto accesible', false, error.message);
+  }
+  let registration = null;
+  try {
+    registration = await navigator.serviceWorker?.getRegistration();
+    const active = Boolean(registration?.active);
+    add('Service worker activo', active, active ? registration.active.state : 'No registrado');
+    add('Página controlada por service worker', Boolean(navigator.serviceWorker?.controller), navigator.serviceWorker?.controller ? 'Sí' : 'Recargá la página después de publicar para que tome control');
+  } catch (error) {
+    add('Service worker activo', false, error.message);
+  }
+  const requiredOk = checks.filter(c=>!['Página controlada por service worker'].includes(c.label)).every(c=>c.ok);
+  const promptKnown = Boolean(deferredInstallPrompt || supportsWebInstall());
+  pwaInstallDiagnostics = {status: requiredOk ? (promptKnown ? 'Instalación disponible' : 'Requisitos técnicos presentes; Chrome aún no habilitó el diálogo') : 'Hay requisitos pendientes', checks};
+  if (panel) {
+    panel.innerHTML = `<strong class="pwa-diagnostic-summary ${requiredOk?'is-ok':'is-warning'}">${esc(pwaInstallDiagnostics.status)}</strong><ul>${checks.map(c=>`<li class="${c.ok?'is-ok':'is-warning'}"><span>${c.ok?'✓':'!'}</span><div><strong>${esc(c.label)}</strong>${c.detail?`<small>${esc(c.detail)}</small>`:''}</div></li>`).join('')}</ul>${requiredOk&&!promptKnown?'<p class="form-hint">El diálogo depende de Chrome y de sus criterios de elegibilidad y uso. Probá nuevamente después de usar el sitio y recargarlo.</p>':''}`;
+  }
+  if (showToast) toast(requiredOk ? (promptKnown ? 'La Ocapp cumple los requisitos técnicos y el navegador ofrece instalación.' : 'Los archivos PWA están correctos; Chrome todavía no habilita el diálogo de instalación.') : 'La comprobación encontró requisitos que debemos corregir.');
+  return pwaInstallDiagnostics;
 }
 async function installLaOcapp() {
   if (isStandaloneApp()) { toast('La Ocapp ya está instalada en este dispositivo.'); return; }
@@ -1247,13 +1302,14 @@ async function installLaOcapp() {
   const instructions = ios
     ? '<ol><li>Abrí el menú <strong>Compartir</strong> de Safari.</li><li>Elegí <strong>Agregar a pantalla de inicio</strong>.</li><li>Confirmá con <strong>Agregar</strong>.</li></ol>'
     : '<ol><li>Abrí el menú <strong>⋮</strong> de Chrome.</li><li>Elegí <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.</li><li>Confirmá la instalación.</li></ol>';
-  const platformNote = android ? 'Chrome mostrará esta opción cuando el sitio cumpla sus criterios de instalación.' : 'La disponibilidad depende del navegador y del sistema operativo.';
-  openModal('INSTALAR LA OCAPP', 'La aplicación quedará disponible desde la pantalla de inicio.', `<div class="install-instructions"><div class="install-mark">🪿</div><p>${platformNote}</p>${instructions}<p class="form-hint">La instalación requiere HTTPS y un manifiesto válido. El navegador siempre solicita tu confirmación.</p></div><div class="modal-actions"><button class="btn primary" data-action="close-modal">ENTENDIDO</button></div>`);
+  const platformNote = android ? 'Chrome todavía no ha habilitado el diálogo de instalación completa para esta visita. La comprobación de abajo permite identificar los requisitos técnicos; el navegador decide cuándo ofrece instalar.' : 'La disponibilidad depende del navegador y del sistema operativo.';
+  openModal('INSTALAR LA OCAPP', 'La aplicación quedará disponible desde la pantalla de inicio.', `<div class="install-instructions"><div class="install-mark">🪿</div><p>${platformNote}</p>${instructions}<p class="form-hint">Añadir un acceso directo no equivale a instalar una PWA. Para una instalación completa, Chrome debe reconocer el manifiesto y el service worker y habilitar su diálogo nativo.</p></div><div class="modal-actions"><button class="btn primary" data-action="close-modal">ENTENDIDO</button></div>`);
 }
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   deferredInstallPrompt = event;
   updateInstallButton();
+  checkPwaReadiness(false);
 });
 window.addEventListener('appinstalled', () => {
   appInstalled = true;
@@ -1264,3 +1320,4 @@ window.addEventListener('appinstalled', () => {
 
 initializeCloud();
 updateInstallButton();
+checkPwaReadiness(false);

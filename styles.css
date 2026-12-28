@@ -281,3 +281,35 @@ h1,h2,h3,h4,h5,h6{font-family:"Bodoni Moda",Georgia,serif!important;font-weight:
 
 
 @media(max-width:720px){.brand.compact{gap:8px}.brand.compact .brand-settings-indicator{width:17px;height:17px;font-size:9px;margin-left:2px;flex:0 0 17px}.brand.compact.active .brand-settings-indicator{background:rgba(36,64,48,.7)}}
+
+
+/* 0.7.3 — Acceso visible y PWA diagnostics */
+.header-account{display:grid;place-items:center;gap:0;min-width:43px;min-height:39px;border:1px solid var(--line-strong);background:#141514;color:var(--gold);font-size:17px;cursor:pointer}
+.header-account small{font-family:"Segoe UI",sans-serif;font-size:7px;letter-spacing:.12em}
+.header-account:hover{background:rgba(191,149,70,.12);border-color:var(--gold)}
+.account-entry-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 17px;margin:0 0 18px;border:1px solid var(--line-strong);border-left:3px solid var(--gold);background:linear-gradient(100deg,rgba(36,64,48,.25),rgba(191,149,70,.045))}
+.account-entry-banner>div{display:grid;gap:5px;min-width:0}
+.account-entry-banner strong{font-family:"Bodoni Moda",Georgia,serif;font-weight:600;text-transform:uppercase;letter-spacing:.045em;color:var(--cream);font-size:14px}
+.account-entry-banner small{color:var(--muted);font-size:10px;line-height:1.45}
+.account-entry-kicker{font-size:8px;letter-spacing:.17em;color:var(--gold)}
+.cloud-auth-card{grid-column:1/-1;border-color:var(--line-strong);border-left:3px solid var(--gold)}
+.cloud-auth-card .cloud-actions{display:flex;gap:9px;flex-wrap:wrap}
+.pwa-diagnostics{margin:12px 0;padding:10px 11px;border:1px solid var(--line);background:rgba(30,31,40,.55);font-size:10px}
+.pwa-diagnostic-summary{display:block;font-family:"Bodoni Moda",Georgia,serif;text-transform:uppercase;letter-spacing:.08em;font-size:13px;margin-bottom:8px}
+.pwa-diagnostic-summary.is-ok{color:#b7c9a5}.pwa-diagnostic-summary.is-warning{color:#e2b56d}
+.pwa-diagnostics ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.pwa-diagnostics li{display:grid;grid-template-columns:15px minmax(0,1fr);gap:7px;align-items:start}
+.pwa-diagnostics li>span{font-weight:700}.pwa-diagnostics li.is-ok>span{color:#b7c9a5}.pwa-diagnostics li.is-warning>span{color:#e2b56d}
+.pwa-diagnostics li strong{display:block;color:var(--cream);font-size:9px}.pwa-diagnostics li small{display:block;color:var(--muted);font-size:8px;overflow-wrap:anywhere;margin-top:2px}
+@media(max-width:720px){
+ .mobile-header-actions{gap:5px}
+ .header-account{min-width:36px;min-height:39px;padding:2px 4px}
+ .header-account span{font-size:17px;line-height:1}
+ .header-account small{font-size:6px;letter-spacing:.06em}
+ .header-install{min-width:36px}
+ .avatar-button{min-width:43px!important;padding:3px 5px!important}
+ .account-entry-banner{align-items:stretch;flex-direction:column;padding:13px;margin-bottom:15px}
+ .account-entry-banner .btn{width:100%}
+ .cloud-auth-card{order:-2}
+}
+@media(max-width:370px){.brand.compact strong{font-size:14px!important;letter-spacing:.09em!important}.mobile-header{padding-left:9px!important;padding-right:9px!important}.mobile-header-actions{gap:3px}}
