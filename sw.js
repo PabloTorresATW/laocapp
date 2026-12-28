@@ -1,5 +1,5 @@
-const CACHE = 'la-ocapp-v18-access-install-074-catalog';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './assets/ocapp-icon.svg', './assets/ocapp-192.png', './assets/ocapp-512.png', './assets/ocapp-maskable-512.png'];
+const CACHE = 'la-ocapp-v19-import-fix-076-santi-maky';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './assets/ocapp-icon.svg', './assets/ocapp-192.png', './assets/ocapp-512.png', './assets/ocapp-maskable-512.png', './importaciones/biblioteca-santi-y-maky/Biblioteca-Santi-y-Maky-La-Ocapp.json'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
 ));

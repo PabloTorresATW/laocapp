@@ -1,6 +1,12 @@
-# LA OCAPP 0.7.4 — ART DÉCO · SUPABASE · IMPORTACIÓN DE CATÁLOGOS
+# LA OCAPP 0.7.6 — ART DÉCO · SUPABASE · IMPORTACIÓN ROBUSTA DE CATÁLOGOS
 
 Aplicación web móvil de HTML, CSS y JavaScript. No necesita Python, Node, npm ni compilación.
+
+## Novedades 0.7.6
+
+- Se incorpora un botón para importar la biblioteca de Santi y Maky directamente desde el repositorio, sin usar el selector de archivos del celular.
+- El importador local usa `File.text()` con alternativa `FileReader`, admite archivos JSON servidos como `application/octet-stream` y ofrece errores específicos.
+- El catálogo de Santi y Maky se precarga en el Service Worker para que esté disponible también tras la primera carga.
 
 ## Novedades 0.7.4
 
@@ -73,3 +79,9 @@ En la versión 0.7.2, tocar el logotipo de LA OCAPP en la cabecera móvil abre d
 - La sección **Instalar La Ocapp** muestra una comprobación de HTTPS, manifiesto, iconos de 192/512 px y service worker. Si Chrome no ofrece el diálogo de instalación, el diagnóstico ayuda a distinguir problemas técnicos de los criterios de decisión del navegador.
 - El manifiesto declara explícitamente `prefer_related_applications: false`, añade un icono maskable de 512 px y accesos directos a Nueva partida y Ludoteca.
 - El botón personalizado de instalación solo puede abrir el diálogo nativo cuando Chrome emite `beforeinstallprompt` (o soporta la Web Install API); una web no puede forzar la instalación ni convertir un acceso directo en WebAPK.
+
+## Incorporar la biblioteca de Santi y Maky
+
+En **Datos y ajustes → Importar datos**, tocá **INCORPORAR BIBLIOTECA SANTI Y MAKY**. La aplicación recupera el catálogo que acompaña al proyecto y lo añade sin reemplazar jugadores, equipos ni partidas. Si preferís, también podés seleccionar un JSON local. La importación es idempotente: al repetirla, detecta los juegos ya incorporados y no los duplica.
+
+Al actualizar GitHub, es imprescindible subir también la carpeta `importaciones/` y la carpeta `assets/` a la raíz del repositorio.
