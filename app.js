@@ -783,7 +783,7 @@ function renderStats() {
 function renderSettings() {
   return `${pageHeading('CONFIGURACIÓN','Datos y ajustes','El archivo local, su conservación y las operaciones de traslado.')}
     <div class="settings-grid">${renderCloudSettings()}<section class="setting-card"><h3>INSTALAR LA OCAPP</h3><p>Agregá La Ocapp a la pantalla de inicio para abrirla como una aplicación independiente.</p><button class="btn primary" data-action="install-app">INSTALAR LA OCAPP</button><div class="pwa-diagnostics" id="pwa-diagnostics" aria-live="polite"><p>Comprobando los requisitos de instalación…</p></div><button class="btn" data-action="check-pwa">COMPROBAR REQUISITOS</button><p class="form-hint">Chrome solo ofrece instalación completa cuando reconoce el manifiesto, el sitio seguro y el service worker. Si no habilita la instalación, puede ofrecer únicamente un acceso directo.</p></section><section class="setting-card"><h3>EXPORTAR DATOS</h3><p>Descargá una copia en formato JSON con juegos, jugadores y partidas. Es útil como respaldo o para mover los datos a otro dispositivo.</p><button class="btn" data-action="export-data">↓ DESCARGAR RESPALDO</button></section>
-    <section class="setting-card"><h3>IMPORTAR DATOS</h3><p>Recuperá un respaldo JSON de La Ocapp. La importación reemplaza los datos que estén guardados actualmente en este navegador.</p><button class="btn" data-action="import-data">↑ IMPORTAR RESPALDO</button><input id="import-file" type="file" accept="application/json,.json" class="hidden"></section>
+    <section class="setting-card"><h3>IMPORTAR DATOS</h3><p>Podés restaurar un respaldo completo o incorporar un catálogo de juegos. Los catálogos se agregan sin reemplazar jugadores, equipos ni partidas existentes.</p><button class="btn" data-action="import-data">↑ IMPORTAR ARCHIVO JSON</button><input id="import-file" type="file" accept="application/json,.json" class="hidden"></section>
     <section class="setting-card"><h3>CARGAR DATOS DE EJEMPLO</h3><p>Probá la aplicación con algunos juegos ficticios. Solo se habilita cuando la ludoteca está vacía.</p><button class="btn" data-action="demo-data" ${data.games.length||data.players.length||data.sessions.length?'disabled':''}>CARGAR EJEMPLO</button></section>
     <section class="setting-card"><h3>BORRAR DATOS LOCALES</h3><p>Eliminá todos los juegos, jugadores y partidas de este navegador. Antes, descargá un respaldo si querés conservarlos.</p><button class="btn danger" data-action="reset-data">BORRAR TODOS LOS DATOS</button></section></div>
     <div class="panel" style="margin-top:16px"><div class="panel-title"><h3>SOBRE ESTA VERSIÓN</h3><span>0.7.3 · ART DÉCO</span></div><p class="muted" style="font-size:11px;line-height:1.6;margin:0">La Ocapp conserva una copia local y, cuando hay una ludoteca conectada, sincroniza un archivo compartido con Supabase. GitHub Pages publica la interfaz; Supabase gestiona las cuentas, las invitaciones y los datos del grupo. Los juegos se incorporan manualmente y se sincronizan entre los dispositivos de los integrantes del grupo.</p></div>`;
@@ -1031,7 +1031,7 @@ function showTitleChallenge(id) {
 function showGameDetail(id) { const g=gameById(id); if(!g)return; const st=gameStats(g); const sessions=recentSessions(100).filter(s=>s.gameId===id).slice(0,4);
   const body=`<div class="detail-head">${coverMarkup(g)}<div><h2>${esc(g.name)}</h2><div class="game-meta">${modeLabel(g.mode)} · ${g.minPlayers}–${g.maxPlayers} jugadores</div><div class="tag-row">${(g.genres||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><p class="muted" style="font-size:10px;margin-top:9px">${g.owner?`Biblioteca: ${esc(g.owner)} · `:''}${g.minAge?`${g.minAge}+ años · `:''}${g.duration?`${g.duration} min`:''}</p></div></div>
   <div class="detail-stats"><div class="detail-stat"><strong>${st.plays}</strong><small>Partidas</small></div><div class="detail-stat"><strong>${st.plays?gameWins(g):0}</strong><small>Victorias registradas</small></div>${g.supportsTeams?`<div class="detail-stat team-stat"><strong>${gameTeamWins(g)}</strong><small>Victorias por equipo</small></div>`:''}<div class="detail-stat"><strong>${st.last?fmtDate(st.last):'—'}</strong><small>Última partida</small></div></div>
-  ${g.notes?`<p class="muted" style="font-size:11px;line-height:1.5">${esc(g.notes)}</p>`:''}<div class="divider"></div><div class="panel-title"><h3>Partidas recientes</h3><span>${st.plays} en total</span></div>${sessions.length?`<div class="activity-list">${sessions.map(s=>`<div class="activity-item"><div class="activity-dot">⚄</div><div class="activity-copy"><strong>${fmtDate(s.date)} · ${esc(outcomeText(s))}</strong><p>${(s.playerIds||[]).map(id=>playerById(id)?.name).filter(Boolean).map(esc).join(', ')}</p></div></div>`).join('')}</div>`:`<p class="muted" style="font-size:11px">Todavía no se registraron partidas.</p>`}<p class="form-hint" style="margin-top:12px">Las victorias por equipo se computan en el palmarés colectivo y no se suman a los perfiles individuales.</p>
+  ${g.notes?`<p class="muted" style="font-size:11px;line-height:1.5">${esc(g.notes)}</p>`:''}${g.bggUrl?`<p class="form-hint"><a href="${esc(g.bggUrl)}" target="_blank" rel="noopener noreferrer">CONSULTAR FICHA EN BOARDGAMEGEEK ↗</a></p>`:''}<div class="divider"></div><div class="panel-title"><h3>Partidas recientes</h3><span>${st.plays} en total</span></div>${sessions.length?`<div class="activity-list">${sessions.map(s=>`<div class="activity-item"><div class="activity-dot">⚄</div><div class="activity-copy"><strong>${fmtDate(s.date)} · ${esc(outcomeText(s))}</strong><p>${(s.playerIds||[]).map(id=>playerById(id)?.name).filter(Boolean).map(esc).join(', ')}</p></div></div>`).join('')}</div>`:`<p class="muted" style="font-size:11px">Todavía no se registraron partidas.</p>`}<p class="form-hint" style="margin-top:12px">Las victorias por equipo se computan en el palmarés colectivo y no se suman a los perfiles individuales.</p>
   <div class="modal-actions"><button class="btn" data-action="edit-game" data-id="${g.id}">Editar</button><button class="btn primary" data-action="play-game" data-id="${g.id}">Registrar partida</button></div>`;
   openModal('Ficha del juego','Detalles y actividad.',body);
 }
@@ -1103,7 +1103,7 @@ document.addEventListener('submit', e=>{
   e.preventDefault(); const form=e.target;
   if(form.id==='game-form'){
     const fd=new FormData(form);const name=String(fd.get('name')||'').trim();const min=Math.max(1,Number(fd.get('minPlayers'))||1);const max=Math.max(min,Number(fd.get('maxPlayers'))||min);const existing=form.dataset.id;
-    const previous=existing?gameById(existing):null;const g={id:existing||uid(),name,owner:String(fd.get('owner')||'').trim(),mode:fd.get('mode'),minPlayers:min,maxPlayers:max,minAge:Number(fd.get('minAge'))||null,duration:Number(fd.get('duration'))||null,supportsTeams:fd.get('supportsTeams')==='yes',genres:String(fd.get('genres')||'').split(',').map(x=>x.trim()).filter(Boolean),imageUrl:String(fd.get('imageUrl')||'').trim(),notes:String(fd.get('notes')||'').trim(),colors:previous?.colors,createdAt:previous?.createdAt||new Date().toISOString()};
+    const previous=existing?gameById(existing):null;const g={...(previous||{}),id:existing||uid(),name,owner:String(fd.get('owner')||'').trim(),mode:fd.get('mode'),minPlayers:min,maxPlayers:max,minAge:Number(fd.get('minAge'))||null,duration:Number(fd.get('duration'))||null,supportsTeams:fd.get('supportsTeams')==='yes',genres:String(fd.get('genres')||'').split(',').map(x=>x.trim()).filter(Boolean),imageUrl:String(fd.get('imageUrl')||'').trim(),notes:String(fd.get('notes')||'').trim(),colors:previous?.colors,createdAt:previous?.createdAt||new Date().toISOString()};
     if(existing){data.games=data.games.map(x=>x.id===existing?g:x);}else{data.games.push(g);}saveData();closeModal();render();existing?toast('Juego actualizado.'):gooseToast('Nuevo juego en la bandada');
   }
   if(form.id==='player-form'){
@@ -1186,7 +1186,70 @@ function filterHistory() { const q=(document.getElementById('history-search')?.v
 function filterPlayers() { const q=(document.getElementById('player-search')?.value||'').toLowerCase();document.querySelectorAll('.player-card').forEach(el=>el.classList.toggle('hidden',!el.dataset.playerName.includes(q))); }
 function sortPlayers() { const sort=document.getElementById('player-sort')?.value||'name';const players=[...data.players];players.sort((a,b)=>sort==='plays'?playerStats(b).plays-playerStats(a).plays:sort==='wins'?playerStats(b).wins-playerStats(a).wins:a.name.localeCompare(b.name));document.getElementById('player-grid').innerHTML=players.map(playerCard).join(''); }
 function exportData() { const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`la-ocapp-respaldo-${dateInputToday()}.json`;a.click();URL.revokeObjectURL(a.href);toast('Respaldo descargado.'); }
-async function importData(file) { try { const raw=JSON.parse(await file.text());if(!raw||!Array.isArray(raw.games)||!Array.isArray(raw.players)||!Array.isArray(raw.sessions))throw new Error('Formato inválido');if(!confirm('La importación reemplazará los datos actuales de este navegador. ¿Continuar?'))return;data={...emptyData(),...raw};data.teams ||= [];migrateLegacyTeamWins(data);saveData();render();toast('Respaldo importado.'); }catch{toast('No pudimos leer ese archivo JSON.');}finally{const input=document.getElementById('import-file');if(input)input.value='';} }
+function catalogNameKey(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es-AR').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+async function importData(file) {
+  try {
+    const raw = JSON.parse(await file.text());
+    // A catalog import is additive: preserve current players, teams, history and settings.
+    if (raw?.format === 'la-ocapp-game-catalog' && Array.isArray(raw.games)) {
+      const seenNames = new Set(data.games.map(g => catalogNameKey(g.name)));
+      const seenBggIds = new Set(data.games.map(g => String(g.bggId || '')).filter(Boolean));
+      const additions = [];
+      let duplicates = 0;
+      for (const source of raw.games) {
+        if (!source || typeof source.name !== 'string' || !source.name.trim()) continue;
+        const nameKey = catalogNameKey(source.name);
+        const bggId = source.bggId ? String(source.bggId) : '';
+        if (seenNames.has(nameKey) || (bggId && seenBggIds.has(bggId))) { duplicates++; continue; }
+        seenNames.add(nameKey);
+        if (bggId) seenBggIds.add(bggId);
+        const minPlayers = Math.max(1, Number(source.minPlayers) || 1);
+        const maxPlayers = Math.max(minPlayers, Number(source.maxPlayers) || minPlayers);
+        additions.push({
+          ...source,
+          id: (source.id && !data.games.some(g => g.id === source.id) && !additions.some(g => g.id === source.id)) ? source.id : uid(),
+          name: source.name.trim(),
+          owner: String(source.owner || 'Santi y Maky'),
+          mode: ['competitive','cooperative','semi'].includes(source.mode) ? source.mode : 'competitive',
+          minPlayers, maxPlayers,
+          minAge: source.minAge == null ? null : Math.max(0, Number(source.minAge) || 0),
+          duration: source.duration == null ? null : Math.max(1, Number(source.duration) || 1),
+          supportsTeams: Boolean(source.supportsTeams),
+          genres: Array.isArray(source.genres) ? source.genres : [],
+          imageUrl: String(source.imageUrl || ''),
+          notes: String(source.notes || ''),
+          createdAt: source.createdAt || new Date().toISOString()
+        });
+      }
+      if (!additions.length) {
+        toast(`No se agregaron juegos nuevos. ${duplicates} ya estaban en la ludoteca.`);
+        return;
+      }
+      const detail = duplicates ? ` Se omitirá además ${duplicates} duplicado(s).` : '';
+      if (!confirm(`Se agregarán ${additions.length} juegos a la ludoteca de ${raw.owner || 'la colección'}. No se reemplazarán jugadores, equipos ni partidas.${detail} ¿Continuar?`)) return;
+      data.games.push(...additions);
+      saveData();
+      render();
+      toast(`${additions.length} juegos incorporados.${duplicates ? ` ${duplicates} duplicados omitidos.` : ''}`);
+      return;
+    }
+    // A full backup remains a replacement operation, clearly labelled and confirmed.
+    if (!raw || !Array.isArray(raw.games) || !Array.isArray(raw.players) || !Array.isArray(raw.sessions)) throw new Error('Formato inválido');
+    if (!confirm('Este archivo es un respaldo completo y reemplazará los juegos, jugadores, equipos e historial actuales. ¿Continuar?')) return;
+    data = { ...emptyData(), ...raw };
+    data.teams ||= [];
+    migrateLegacyTeamWins(data);
+    saveData(); render(); toast('Respaldo completo importado.');
+  } catch (error) {
+    console.error('Import error:', error);
+    toast(error?.message || 'No pudimos leer ese archivo JSON.');
+  } finally {
+    const input = document.getElementById('import-file');
+    if (input) input.value = '';
+  }
+}
 function loadDemoData() { if(data.games.length||data.players.length||data.sessions.length)return;const ps=['Ana','Bruno','Cami','Dani'].map(name=>({id:uid(),name,note:'Jugador del grupo'}));const gs=[['Catan','competitive',3,4,'Estrategia',75,'#37415C','#181A2F',true],['Pandemic','cooperative',2,4,'Cooperativo',45,'#54162B','#242E49',false],['Azul','competitive',2,4,'Abstracto',40,'#B4182D','#54162B',false],['Dixit','competitive',3,6,'Creativo',30,'#FDAA81','#37415C',false]].map(([name,mode,minPlayers,maxPlayers,genre,duration,a,b,supportsTeams])=>({id:uid(),name,owner:'Biblioteca del grupo',mode,minPlayers,maxPlayers,minAge:8,duration,supportsTeams,genres:[genre],imageUrl:'',notes:'',colors:[a,b]}));data.players=ps;data.games=gs;data.sessions=[];saveData();render();toast('Ejemplo cargado. Podés editarlo o borrarlo.'); }
 
 // Mark edit forms so their submit handlers retain the entity id.

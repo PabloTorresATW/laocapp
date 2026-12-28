@@ -1,4 +1,4 @@
-const CACHE = 'la-ocapp-v18-access-install-073';
+const CACHE = 'la-ocapp-v18-access-install-074-catalog';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './assets/ocapp-icon.svg', './assets/ocapp-192.png', './assets/ocapp-512.png', './assets/ocapp-maskable-512.png'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())

@@ -1,6 +1,13 @@
-# LA OCAPP 0.7.3 — ART DÉCO · SUPABASE CONECTADO · PWA
+# LA OCAPP 0.7.4 — ART DÉCO · SUPABASE · IMPORTACIÓN DE CATÁLOGOS
 
 Aplicación web móvil de HTML, CSS y JavaScript. No necesita Python, Node, npm ni compilación.
+
+## Novedades 0.7.4
+
+- Importación aditiva de catálogos JSON: incorpora juegos sin reemplazar jugadores, equipos ni partidas existentes.
+- Detecta duplicados por nombre normalizado e identificador BGG.
+- Conserva metadatos de BoardGameGeek al editar el resto de los campos de una ficha.
+- Las fichas importadas pueden enlazar a su página de BoardGameGeek, sin integración ni llamadas API.
 
 ## Novedades 0.7.1
 
