@@ -1,76 +1,68 @@
-# La Ocapp
+# La Ocapp — MVP 0.2
 
-Aplicación web móvil para llevar la ludoteca y el historial de partidas de un grupo de amigos.
+Aplicación web móvil para llevar la ludoteca, registrar partidas y medir el rendimiento del grupo. Desarrollada en HTML, CSS y JavaScript puro: **no requiere Python, Node.js, npm ni compilación**.
 
-## Estado actual — MVP 0.1
+## Novedades de la versión 0.2
 
-La aplicación está hecha con **HTML, CSS y JavaScript puro**. No requiere Python, Node.js, npm ni un proceso de compilación.
+- Identidad visual oscura inspirada en la paleta adjunta: `#181A2F`, `#242E49`, `#37415C`, `#FDAA81`, `#B4182D` y `#54162B`.
+- Tipografía del sistema con preferencia por Segoe UI, sin dependencias de Google Fonts.
+- Textos más competitivos y directos. Los comentarios de partida incluyen sugerencias de revancha, jugadas, equipos y brindis.
+- Modal de nueva partida rediseñado con cronómetro: iniciar, pausar, reanudar y finalizar.
+- Opción para registrar una partida sin temporizador; en ese caso la duración queda explícitamente sin registrar.
+- El cronómetro utiliza marcas de tiempo, por lo que sigue calculando correctamente si el navegador pasa a segundo plano.
+- Historial en tarjetas verticales responsive: juego, fecha, participantes, resultado, duración y comentario sin tabla horizontal.
+- Apodos automáticos derivados de las estadísticas: por ejemplo, `El Perdedor`, `El Cooperador`, `El Verdugo`, `El Infaltable`, `El Reincidente` y otros. Se recalculan al cambiar el historial.
+- Animaciones de ocas al añadir un juego o registrar una partida; animaciones de interfaz con respeto a `prefers-reduced-motion`.
+- Tema e icono PWA actualizados; caché del service worker incrementada para forzar la descarga de los nuevos archivos.
 
-Incluye:
-- Catálogo de juegos: alta, edición, búsqueda, filtros, etiquetas, propietario, número de jugadores, modalidad, equipos, edad, duración, portada por URL y notas.
-- Jugadores: alta, edición, fichas y estadísticas individuales.
-- Partidas: fecha, juego, participantes, duración, resultado (jugador, grupo, equipo con integrantes ganadores, derrota, empate o sin resultado) y comentario.
-- Historial de partidas y consulta de detalles.
+## Funcionalidades incluidas
+
+- Catálogo de juegos: alta, edición, búsqueda, filtros, etiquetas, propietario, número de jugadores, modalidad, equipos, edad, duración estimada, imagen por URL y notas.
+- Jugadores: alta, edición, perfiles, estadísticas y apodos automáticos.
+- Partidas: fecha, juego, participantes, cronómetro opcional, resultado individual/grupal/por equipos, y comentario.
+- Historial de partidas en formato vertical para pantallas pequeñas.
 - Sorteo aleatorio.
-- Recomendaciones por cantidad de jugadores, modalidad, duración y prioridad (menos jugados, no estrenados, más antiguos o favoritos).
+- Recomendaciones por cantidad de jugadores, modalidad, duración y frecuencia de uso.
 - Estadísticas generales y rankings.
 - Importación/exportación de respaldo JSON.
 - PWA instalable y caché básica para abrir la interfaz sin conexión.
 
-## Publicar gratis con GitHub Pages (recomendado)
-
-No hace falta instalar Python ni ningún otro programa.
+## Publicar gratis con GitHub Pages
 
 1. Creá un repositorio en GitHub llamado `la-ocapp`.
-2. Para usar GitHub Free, dejalo **público**. Tené en cuenta que el código y el sitio publicado serán visibles públicamente; no subas datos privados ni credenciales secretas.
+2. Para utilizar GitHub Free con Pages, dejalo público. El código del frontend será visible; no guardes contraseñas, claves privadas ni datos sensibles en el repositorio.
 3. En el repositorio, elegí **Add file → Upload files**.
-4. Subí el contenido de esta carpeta directamente a la raíz del repositorio. `index.html` tiene que quedar en la raíz, no dentro de otra carpeta.
+4. Subí el contenido de esta carpeta directamente a la raíz del repositorio. `index.html` debe quedar en la raíz.
 5. Confirmá el commit en la rama `main`.
 6. Abrí **Settings → Pages**.
 7. En **Build and deployment**, elegí **Deploy from a branch**.
 8. Seleccioná la rama `main` y la carpeta `/(root)`, y guardá.
-9. Esperá a que termine el despliegue. GitHub mostrará la URL pública del sitio en esa misma sección.
+9. GitHub mostrará la dirección pública cuando termine el despliegue.
 
-Cada vez que subas cambios a la rama `main`, GitHub Pages volverá a publicar la aplicación.
+Cada actualización que subas a `main` se publicará automáticamente.
 
-Documentación oficial: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
+## Probar sin instalar herramientas
 
-## Probar sin Python
-
-- La forma más simple es publicar el repositorio con GitHub Pages y abrir la URL desde el celular.
-- Para una prueba local, podés abrir `index.html` con doble clic. Las funciones principales pueden probarse, pero el modo PWA/service worker requiere una dirección servida por HTTP o HTTPS. No hace falta Python para publicar.
+- La forma recomendada es abrir la URL de GitHub Pages desde el celular.
+- También podés abrir `index.html` con doble clic para una prueba básica desde la computadora. El service worker y la instalación PWA requieren HTTPS o localhost.
 
 ## Datos y privacidad en esta versión
 
-Los datos se guardan en `localStorage` del navegador. Eso significa que:
-- No se envían a un servidor.
-- No se comparten automáticamente entre celulares.
-- Cada dispositivo/navegador mantiene su propia copia.
-- Borrar los datos del navegador puede borrar la ludoteca local.
-- Conviene descargar periódicamente un respaldo desde **Datos y ajustes**.
+La información continúa guardándose en `localStorage` del navegador. Por eso, cada dispositivo tiene sus propios datos y todavía no existe sincronización automática entre teléfonos. Usá **Datos y ajustes → Descargar respaldo** para guardar una copia JSON.
 
-**GitHub Pages aloja los archivos de la web, pero no funciona como base de datos.** Para que todos los amigos vean y actualicen la misma ludoteca, la siguiente etapa es conectar Supabase.
+GitHub Pages aloja los archivos de la web, pero no es una base de datos. Para compartir la misma ludoteca en todos los celulares, la siguiente etapa es conectar Supabase con autenticación y políticas RLS.
 
-## Próxima etapa: sincronización entre amigos
+## Próxima etapa: sincronización con Supabase
 
-1. Crear el proyecto Supabase.
-2. Definir cómo entrarán los amigos al grupo (por ejemplo, cuentas individuales o un mecanismo de invitación).
-3. Configurar autenticación y políticas Row Level Security (RLS) específicas del grupo.
-4. Conectar las operaciones de lectura y escritura de la aplicación.
-5. Probar que un cambio realizado desde un celular aparezca en los demás.
-6. Incorporar búsqueda de metadatos e imágenes de BoardGameGeek, respetando su API y condiciones de uso.
-
-El archivo `SUPABASE_SCHEMA.sql` es un punto de partida; todavía no está conectado desde el frontend y no contiene políticas abiertas de escritura.
-
-**Seguridad:** una clave publishable de Supabase puede estar en el frontend si las tablas tienen RLS correctamente configurado. Nunca debe colocarse una clave `secret` o `service_role` en HTML/JavaScript ni en un repositorio público.
+El archivo `SUPABASE_SCHEMA.sql` es un punto de partida e incluye duración en minutos, duración exacta en segundos y el indicador de uso del temporizador. Antes de conectar el frontend hay que definir cómo entrarán los integrantes del grupo y aplicar políticas RLS. Nunca debe colocarse una clave `secret` o `service_role` en HTML o JavaScript.
 
 ## Estructura
 
 - `index.html`: punto de entrada.
-- `styles.css`: diseño responsive.
-- `app.js`: vistas, lógica y persistencia local.
+- `styles.css`: diseño responsive y paleta.
+- `app.js`: vistas, lógica, temporizador y persistencia local.
 - `manifest.webmanifest`: configuración PWA.
-- `sw.js`: service worker.
+- `sw.js`: service worker y caché.
 - `assets/ocapp-icon.svg`: icono.
-- `SUPABASE_SCHEMA.sql`: esquema inicial para backend compartido.
-- `.nojekyll`: evita que GitHub Pages aplique procesamiento Jekyll a los archivos estáticos.
+- `SUPABASE_SCHEMA.sql`: esquema inicial del backend compartido.
+- `.nojekyll`: evita el procesamiento Jekyll de GitHub Pages.

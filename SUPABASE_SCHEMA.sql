@@ -46,6 +46,8 @@ create table if not exists public.game_sessions (
   game_id uuid references public.games(id) on delete set null,
   played_on date not null default current_date,
   duration_minutes integer check (duration_minutes is null or duration_minutes > 0),
+  duration_seconds integer check (duration_seconds is null or duration_seconds >= 0),
+  timer_used boolean not null default true,
   outcome text not null default 'none' check (outcome in ('victory','group-win','team-win','defeat','draw','none')),
   winner_type text check (winner_type in ('player','team','group')),
   winner_player_id uuid references public.players(id) on delete set null,
